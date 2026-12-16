@@ -112,6 +112,16 @@ async function startServer() {
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
+  // HR sign-in routes: reuse the Vercel function handlers so the logic lives in api/ only.
+  const { default: hrSignInHandler } = await import("./api/auth/sign-in.js");
+  const { default: hrSessionHandler } = await import("./api/auth/session.js");
+  const { default: hrRequestCodeHandler } = await import("./api/auth/request-code.js");
+  const { default: candidateSessionHandler } = await import("./api/auth/candidate-session.js");
+  app.all("/api/auth/sign-in", (req, res) => hrSignInHandler(req, res));
+  app.all("/api/auth/session", (req, res) => hrSessionHandler(req, res));
+  app.all("/api/auth/request-code", (req, res) => hrRequestCodeHandler(req, res));
+  app.all("/api/auth/candidate-session", (req, res) => candidateSessionHandler(req, res));
+
   // API Routes
   
   // GET /api/emails/status - Check server email provider setup & status

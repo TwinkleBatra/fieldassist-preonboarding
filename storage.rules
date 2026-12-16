@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// FieldAssist Pre-Onboarding: uploaded documents (Aadhaar, PAN, photos).
+//
+// Files live at candidates/{candidateId}/{docType}_{timestamp}_{name}.
+// A candidate may read and write only inside their own folder (their Firebase uid is
+// their candidate id). HR may read every file. Nobody else can do anything.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isHrEmail() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in [
+          'twinkle.verma@fieldassist.com',
+          'twinkle.verma@flick2know.com'
+        ];
+    }
+
+    function isOwner(candidateId) {
+      return request.auth != null && request.auth.uid == candidateId;
+    }
+
+    match /candidates/{candidateId}/{fileName} {
+      allow read: if isHrEmail() || isOwner(candidateId);
+      allow create, update: if isOwner(candidateId)
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|application/pdf');
+      allow delete: if isHrEmail();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

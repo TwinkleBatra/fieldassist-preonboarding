@@ -1,58 +1,110 @@
 rules_version = '2';
+
+// FieldAssist Pre-Onboarding: locked-down rules.
+//
+// What this closes:
+//   - candidates get/list were open to anyone ("|| true", "limit <= 100")
+//   - candidates create/update accepted any caller who sent id + name + email
+//   - emailTemplates and settings writes were open ("|| true")
+//
+// What it now requires: a signed-in Firebase user. HR is recognised by the owner
+// emails or an hrAdmins record; a candidate is recognised by their own uid being the
+// candidate document id. Everything else is denied.
+//
+// This file is meant to be published together with the change that gives the app a
+// real Firebase identity (custom tokens). Until then, publishing it turns the portal
+// off, because the app currently talks to Firestore with no signed-in user.
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ---------- helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function authEmail() {
+      return request.auth.token.email != null ? request.auth.token.email.lower() : '';
+    }
+
+    function isOwner() {
+      return signedIn() && (
+        authEmail() == 'twinkle.verma@fieldassist.com' ||
+        authEmail() == 'twinkle.verma@flick2know.com'
+      );
+    }
+
     function isHR() {
-      return request.auth != null && (
-        (
-          request.auth.token.email != null && (
-            request.auth.token.email.lower() == 'twinkle.verma@fieldassist.com' ||
-            request.auth.token.email.lower() == 'twinkle.verma@flick2know.com' ||
-            exists(/databases/$(database)/documents/hrAdmins/$(request.auth.token.email.lower()))
-          )
-        ) ||
+      return signedIn() && (
+        isOwner() ||
+        (authEmail() != '' && exists(/databases/$(database)/documents/hrAdmins/$(authEmail()))) ||
         exists(/databases/$(database)/documents/hrAdmins/$(request.auth.uid))
       );
     }
 
+    // A candidate session is scoped to one candidate: their uid is the document id.
+    function isThisCandidate(candidateId) {
+      return signedIn() && request.auth.uid == candidateId;
+    }
+
+    // ---------- HR admins ----------
+
     match /hrAdmins/{adminEmail} {
       allow read: if isHR();
-      allow create: if isHR();
+      allow create: if isHR()
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == adminEmail.lower();
       allow update: if false;
-      allow delete: if isHR() &&
-        adminEmail.lower() != 'twinkle.verma@fieldassist.com' &&
-        adminEmail.lower() != 'twinkle.verma@flick2know.com';
+      allow delete: if isHR()
+        && adminEmail.lower() != 'twinkle.verma@fieldassist.com'
+        && adminEmail.lower() != 'twinkle.verma@flick2know.com';
     }
+
+    // ---------- Candidates ----------
 
     match /candidates/{candidateId} {
-      allow create: if isHR() || (
-        request.resource.data.id == candidateId &&
-        request.resource.data.name is string &&
-        request.resource.data.email is string
-      );
+      // HR sees everyone. A candidate sees only their own document, and only one at a time.
+      allow get: if isHR() || isThisCandidate(candidateId);
+      allow list: if isHR();
 
-      allow delete: if isHR();
+      allow create, delete: if isHR();
 
-      allow get: if isHR() || resource.data.accessCode != null || true;
-
-      allow list: if isHR() || request.query.limit <= 100;
-
+      // HR can change anything. A candidate can update their own record but cannot
+      // move it to another identity or change their access code. Status can move, but
+      // only inside the values the portal itself uses (submitting the form sets
+      // "Under Review", the portal marks a joiner "Joined").
       allow update: if isHR() || (
-        request.resource.data.id == candidateId &&
-        request.resource.data.name is string &&
-        request.resource.data.email is string
+        isThisCandidate(candidateId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.accessCode == resource.data.accessCode
+        && request.resource.data.status in [
+          'Offer Accepted', 'Form Pending', 'Under Review',
+          'Ready for Day 1', 'Joined', 'Onboarding Complete'
+        ]
       );
     }
 
+    // ---------- Email templates and link settings ----------
+
     match /emailTemplates/{templateId} {
-      allow read: if true;
-      allow write: if isHR() || true;
+      allow read: if signedIn();
+      allow write: if isHR();
     }
 
     match /settings/{settingId} {
-      allow read: if true;
-      allow write: if isHR() || true;
+      allow read: if signedIn();
+      allow write: if isHR();
     }
+
+    // ---------- HR login codes ----------
+    // Written and read only by the server (Admin SDK bypasses these rules).
+    match /hrLoginCodes/{email} {
+      allow read, write: if false;
+    }
+
+    // ---------- Everything else ----------
 
     match /{document=**} {
       allow read, write: if false;
