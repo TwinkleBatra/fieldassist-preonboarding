@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Calendar, Clock, MapPin, Shirt, Utensils, Phone, Mail, MessageSquare, CheckSquare, ExternalLink, ShieldCheck, User, Globe, Laptop, Copy, Check, Users, CheckCircle2, Video } from 'lucide-react';
 import { Candidate } from '../../types';
+import { DOCUMENT_UPLOADS_ENABLED } from '../../config/features';
 import { formatJoiningDate } from '../../utils/dateUtils';
 import { toTitleCase } from '../../utils/textUtils';
 import { getPrimaryContactForCandidate, getHRBPForDepartment } from '../../utils/hrbp';
@@ -362,7 +363,10 @@ export const FirstDayInfo: React.FC<FirstDayInfoProps> = ({ candidate, onOpenCon
         <div className="bg-purple-50/80 border border-purple-200/80 rounded-xl p-3.5 text-xs text-purple-900 font-medium leading-relaxed flex items-start gap-2.5">
           <CheckCircle2 className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
           <span>
-            <strong>No physical documents required!</strong> All required documents and details are collected online during the pre-onboarding process / through Keka.
+            <strong>{DOCUMENT_UPLOADS_ENABLED ? 'No physical documents required!' : 'Keep your documents handy.'}</strong>{' '}
+            {DOCUMENT_UPLOADS_ENABLED
+              ? 'All required documents and details are collected online during the pre-onboarding process / through Keka.'
+              : 'Your details are collected in the online form. HR will collect your Aadhaar, PAN and photos directly.'}
           </span>
         </div>
 

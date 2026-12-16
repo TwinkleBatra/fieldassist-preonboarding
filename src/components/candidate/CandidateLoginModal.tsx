@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, Key, ArrowRight, Sparkles, Loader2 } from 'lucide-react';
 import { Candidate } from '../../types';
-import { lookupCandidateInFirestore } from '../../lib/firebase';
+import { lookupCandidateInFirestore, fetchCandidateById } from '../../lib/firebase';
 import { saveCandidate } from '../../services/candidateStorage';
+import { verifyCandidateCode } from '../../services/candidateSessionAuth';
 
 interface CandidateLoginModalProps {
   isOpen: boolean;
@@ -40,22 +41,42 @@ export const CandidateLoginModal: React.FC<CandidateLoginModalProps> = ({
       return;
     }
 
-    // 1. Check local state candidates (case-insensitive & trimmed)
-    const localMatch = candidates.find(c => {
-      const cEmail = (c.email || '').trim().toLowerCase();
-      const cCode = (c.accessCode || '').trim().toLowerCase();
-      const cId = (c.id || '').trim().toLowerCase();
-      return cEmail === query || cCode === query || cId === query;
-    });
-
-    if (localMatch) {
-      onLogin(localMatch);
-      return;
-    }
-
-    // 2. Direct Firestore lookup fallback (querying remote cloud database)
     setIsLoading(true);
     try {
+      // 1. Ask the server. It resolves the code to exactly one candidate id and, when
+      //    configured, signs this browser in for that candidate only.
+      const check = await verifyCandidateCode(query);
+
+      if (check.status === 'invalid') {
+        setErrorMsg(check.message || 'That access code was not recognised.');
+        return;
+      }
+
+      if (check.status === 'ok') {
+        const candidateDoc = await fetchCandidateById(check.session.candidateId);
+        if (candidateDoc) {
+          await saveCandidate(candidateDoc, true).catch(() => {});
+          onLogin(candidateDoc);
+          return;
+        }
+        setErrorMsg('Your profile could not be opened. Please try again or contact HR.');
+        return;
+      }
+
+      // 2. Server check not configured yet: keep the previous behaviour so nobody is
+      //    locked out before the server credential is in place.
+      const localMatch = candidates.find(c => {
+        const cEmail = (c.email || '').trim().toLowerCase();
+        const cCode = (c.accessCode || '').trim().toLowerCase();
+        const cId = (c.id || '').trim().toLowerCase();
+        return cEmail === query || cCode === query || cId === query;
+      });
+
+      if (localMatch) {
+        onLogin(localMatch);
+        return;
+      }
+
       const remoteCandidate = await lookupCandidateInFirestore(query);
       if (remoteCandidate) {
         await saveCandidate(remoteCandidate, true).catch(() => {});

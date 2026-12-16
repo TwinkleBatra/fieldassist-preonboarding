@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Candidate, CandidateFormData } from '../../types';
 import { uploadDocumentToFirebaseStorage } from '../../lib/firebase';
+import { DOCUMENT_UPLOADS_ENABLED } from '../../config/features';
 import { syncDocumentAndCandidate, syncCandidateToGoogleSheets, getGoogleSheetsConfig } from '../../services/googleSheetsSync';
 import { buildSpouseKidsString } from '../../services/sheetsDataFormatters';
 import { toTitleCase } from '../../utils/textUtils';
@@ -211,10 +212,12 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
       Boolean(data.yearOfPassing),
       Boolean(data.aadhaarNumber && isValidAadhaar(data.aadhaarNumber)),
       Boolean(data.panNumber && isValidPan(data.panNumber)),
-      Boolean(data.aadhaarDocUrl || candidate.documents.find(d => d.name.toLowerCase().includes('aadhaar'))?.fileUrl),
-      Boolean(data.panDocUrl || candidate.documents.find(d => d.name.toLowerCase().includes('pan'))?.fileUrl),
-      Boolean(data.professionalPhotoUrl || candidate.documents.find(d => d.name.toLowerCase().includes('professional'))?.fileUrl),
-      Boolean(data.casualPhotoUrl || candidate.documents.find(d => d.name.toLowerCase().includes('casual'))?.fileUrl),
+      ...(DOCUMENT_UPLOADS_ENABLED ? [
+        Boolean(data.aadhaarDocUrl || candidate.documents.find(d => d.name.toLowerCase().includes('aadhaar'))?.fileUrl),
+        Boolean(data.panDocUrl || candidate.documents.find(d => d.name.toLowerCase().includes('pan'))?.fileUrl),
+        Boolean(data.professionalPhotoUrl || candidate.documents.find(d => d.name.toLowerCase().includes('professional'))?.fileUrl),
+        Boolean(data.casualPhotoUrl || candidate.documents.find(d => d.name.toLowerCase().includes('casual'))?.fileUrl)
+      ] : []),
       Boolean(data.isJoiningDateComfortable),
       Boolean(data.declarationAccepted)
     ];
@@ -262,6 +265,13 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     if (isLockedReadOnly) return;
+    if (!DOCUMENT_UPLOADS_ENABLED) {
+      setUploadErrors(prev => ({
+        ...prev,
+        [fieldUrlKey]: 'Document uploads are paused. Your HR team will collect this document directly.'
+      }));
+      return;
+    }
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -404,7 +414,7 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
       completionPercentage: calculateCompletion(formData)
     };
     onSaveForm(updated, false);
-    setSaveToast('Form progress saved securely to Firestore! You can return and complete remaining sections anytime.');
+    setSaveToast('Form progress saved. You can return and complete remaining sections anytime.');
     setTimeout(() => setSaveToast(null), 4000);
   };
 
@@ -538,7 +548,7 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
               </span>
             ) : (
               <span className="text-[10px] text-purple-200 mt-1 block">
-                Progress saved automatically to Firestore
+                Progress saved automatically
               </span>
             )}
           </div>
@@ -595,7 +605,10 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
             <div>
               <h4 className="font-bold text-emerald-950 text-sm">Form Completed & Submitted to HR</h4>
               <p className="text-xs text-emerald-800 mt-0.5">
-                Submitted on {formData.submittedAt ? new Date(formData.submittedAt).toLocaleDateString() : 'recently'}. Your details and document verification are securely stored in Firestore and Firebase Storage.
+                Submitted on {formData.submittedAt ? new Date(formData.submittedAt).toLocaleDateString() : 'recently'}.
+                {DOCUMENT_UPLOADS_ENABLED
+                  ? ' Your details and uploaded documents are saved with your record.'
+                  : ' Your details are saved. HR will collect your Aadhaar, PAN and photos directly.'}
               </p>
             </div>
           </div>
@@ -1272,7 +1285,11 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
                   <Camera className="w-5 h-5 text-purple-700" />
                   SECTION 7 — Identity Details
                 </h3>
-                <p className="text-sm font-medium text-slate-600 mt-1">Statutory numbers and required document uploads (stored in Firebase Storage).</p>
+                <p className="text-sm font-medium text-slate-600 mt-1">
+                  {DOCUMENT_UPLOADS_ENABLED
+                    ? 'Statutory numbers and required document uploads.'
+                    : 'Statutory numbers. Document uploads will be collected by HR for now.'}
+                </p>
               </div>
               <span className="text-xs font-bold text-purple-800 bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
                 7 of 9
@@ -1335,8 +1352,21 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
               </div>
             </div>
 
+            {/* Document uploads are switched off until file storage is configured */}
+            {!DOCUMENT_UPLOADS_ENABLED && (
+              <div className="pt-4 border-t border-slate-200">
+                <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 text-xs text-amber-950 space-y-1">
+                  <p className="font-bold">Document uploads are paused for now</p>
+                  <p>
+                    Your HR team will collect your Aadhaar, PAN and photos directly. Everything else
+                    in this form works as usual and you can submit it.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Document Upload Grid */}
-            <div className="pt-4 border-t border-slate-200 space-y-4">
+            <div className={DOCUMENT_UPLOADS_ENABLED ? 'pt-4 border-t border-slate-200 space-y-4' : 'hidden'}>
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
                   Mandatory Identity Document Uploads (Firebase Storage)
@@ -2159,7 +2189,7 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
                   {docActionModal.type === 'replace' ? (
                     <>
                       You are about to replace your current <strong className="text-slate-800 font-bold">{docActionModal.docTitle}</strong>.
-                      Selecting a new file will upload it to Firebase Storage and update your Pre-Onboarding record.
+                      Selecting a new file will replace the current document and update your Pre-Onboarding record.
                     </>
                   ) : (
                     <>
