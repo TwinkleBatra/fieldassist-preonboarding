@@ -118,6 +118,21 @@ export const generateAccessCode = (): string => {
   return `FA-${code}`;
 };
 
+/**
+ * Issues a fresh access code for a candidate and saves it, which invalidates the old
+ * code immediately. HR uses this from the admin page when a link has been shared too
+ * widely or a joiner loses access.
+ */
+export const regenerateAccessCode = async (candidateId: string): Promise<Candidate | null> => {
+  const candidates = getCandidates();
+  const existing = candidates.find(c => c.id === candidateId);
+  if (!existing) return null;
+
+  const updated: Candidate = { ...existing, accessCode: generateAccessCode() };
+  await saveCandidate(updated);
+  return updated;
+};
+
 export const ensureAccessCode = (candidate: Candidate): { candidate: Candidate; updated: boolean } => {
   if (candidate.accessCode) return { candidate, updated: false };
 

@@ -1,3 +1,4 @@
+import { DOCUMENT_UPLOADS_ENABLED } from '../config/features';
 import { Candidate, FAQItem, JoiningLocation, FirstDayScheduleItem } from '../types';
 
 export const DEFAULT_FIELDASSIST_SCHEDULE: FirstDayScheduleItem[] = [
@@ -164,7 +165,9 @@ export const INITIAL_FAQS: FAQItem[] = [
     id: 'faq-3',
     category: 'First Day',
     question: 'Do I need to bring physical documents on Day 1?',
-    answer: "You don't need to bring any physical documents. All required documents and details are collected online during the pre-onboarding process / through Keka."
+    answer: DOCUMENT_UPLOADS_ENABLED
+      ? "You don't need to bring any physical documents. All required documents and details are collected online during the pre-onboarding process / through Keka."
+      : "You don't need to bring physical documents to the office. Fill in the online form, and HR will collect your Aadhaar, PAN and photos directly."
   },
   {
     id: 'faq-4',
