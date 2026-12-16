@@ -13,15 +13,15 @@ import {
 } from 'firebase/firestore';
 import { 
   getAuth, 
-  signInWithPopup, 
   signOut, 
   onAuthStateChanged, 
-  GoogleAuthProvider,
+  signInWithCustomToken,
   User 
 } from 'firebase/auth';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { Candidate, EmailTemplateDoc, LinksSettingsDoc } from '../types';
+import { DOCUMENT_UPLOADS_ENABLED } from '../config/features';
 
 // Initialize Firebase App
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -33,45 +33,38 @@ export const db = customDbId && customDbId !== '(default)'
   : getFirestore(app);
 
 // Initialize Firebase Auth
+// No Google provider: HR signs in with email + access code (see src/services/hrSessionAuth.ts).
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({
-  prompt: 'select_account'
-});
-export { signInWithPopup, signOut, onAuthStateChanged, type User };
+export { signOut, onAuthStateChanged, signInWithCustomToken, type User };
 
 // Initialize Firebase Storage
 export const storage = getStorage(app);
 
 /**
- * Uploads a document file to Firebase Storage under candidate folder.
- * Returns the public download URL, or falls back to base64 DataURL if storage is unavailable.
+ * Uploads a document file to Firebase Storage under candidate folder and returns the
+ * download URL. Refuses when uploads are switched off, and throws on any storage error,
+ * so a document is never silently dropped.
  */
 export async function uploadDocumentToFirebaseStorage(
   candidateId: string,
   docType: string,
   file: File
 ): Promise<{ url: string; fileName: string }> {
+  if (!DOCUMENT_UPLOADS_ENABLED) {
+    throw new Error(
+      'Document uploads are not available yet. Your HR team will collect this document directly.'
+    );
+  }
+
   const sanitizeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
   const storagePath = `candidates/${candidateId}/${docType}_${Date.now()}_${sanitizeName}`;
   const storageRef = ref(storage, storagePath);
 
-  try {
-    const snapshot = await uploadBytes(storageRef, file);
-    const downloadUrl = await getDownloadURL(snapshot.ref);
-    return { url: downloadUrl, fileName: file.name };
-  } catch (err) {
-    console.warn('Firebase Storage upload failed or restricted, using secure fallback:', err);
-    // Fallback to reading file as Data URL
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        resolve({ url: reader.result as string, fileName: file.name });
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
+  // No base64 fallback: embedding a document in the Firestore record hits the 1 MiB
+  // document limit and loses the file without telling anyone. Fail loudly instead.
+  const snapshot = await uploadBytes(storageRef, file);
+  const downloadUrl = await getDownloadURL(snapshot.ref);
+  return { url: downloadUrl, fileName: file.name };
 }
 
 /**
@@ -163,6 +156,22 @@ export async function lookupCandidateInFirestore(queryStr: string): Promise<Cand
   }
 
   return null;
+}
+
+/**
+ * Reads one candidate document by id. This is the only candidate read a candidate
+ * session is allowed to make under the locked-down rules (their uid is the id).
+ */
+export async function fetchCandidateById(candidateId: string): Promise<Candidate | null> {
+  if (!candidateId) return null;
+  try {
+    const snap = await getDoc(doc(db, 'candidates', candidateId));
+    if (!snap.exists()) return null;
+    return snap.data() as Candidate;
+  } catch (err) {
+    console.warn('Could not read candidate by id:', err);
+    return null;
+  }
 }
 
 /**
