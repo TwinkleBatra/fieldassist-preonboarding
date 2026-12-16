@@ -7,7 +7,7 @@ export function createTransporter() {
   const secure = port === 465;
   const user = (process.env.SMTP_USER || 'twinkle.verma@fieldassist.com').trim();
   const rawPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
-  const pass = rawPass && rawPass !== 'hsideusbifqpldgw' ? rawPass : 'cggongqbbtyjunkd';
+  const pass = rawPass;
 
   return nodemailer.createTransport({
     host,
@@ -26,7 +26,7 @@ export async function sendEmail({ toEmail, toName, subject, bodyText, bodyHtml }
   const host = (process.env.SMTP_HOST || 'smtp.office365.com').trim();
   const smtpUser = (process.env.SMTP_USER || 'twinkle.verma@fieldassist.com').trim();
   const rawPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
-  const smtpPass = rawPass && rawPass !== 'hsideusbifqpldgw' ? rawPass : 'cggongqbbtyjunkd';
+  const smtpPass = rawPass;
   const hasSmtp = Boolean(smtpUser && smtpPass);
   const hasResend = Boolean(process.env.RESEND_API_KEY);
 
