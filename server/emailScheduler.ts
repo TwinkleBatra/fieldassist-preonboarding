@@ -33,7 +33,7 @@ export function loadStoredSmtpConfig(): StoredSmtpConfig {
   }
   return {
     smtpUser: process.env.SMTP_USER || DEFAULT_SMTP_USER,
-    smtpPass: (process.env.SMTP_PASS && process.env.SMTP_PASS !== 'hsideusbifqpldgw') ? process.env.SMTP_PASS : DEFAULT_SMTP_PASS,
+    smtpPass: (process.env.SMTP_PASS || '').replace(/\s+/g, ''),
     smtpHost: process.env.SMTP_HOST || DEFAULT_SMTP_HOST,
     smtpPort: Number(process.env.SMTP_PORT) || DEFAULT_SMTP_PORT,
     emailFrom: process.env.EMAIL_FROM || DEFAULT_FROM_EMAIL
@@ -48,8 +48,8 @@ export function saveStoredSmtpConfig(config: StoredSmtpConfig) {
   }
 }
 
-const DEFAULT_SMTP_USER = 'twinkle.verma@flick2know.com';
-const DEFAULT_SMTP_PASS = 'cggongqbbtyjunkd';
+// No credentials in code. The sending account comes from SMTP_USER and SMTP_PASS.
+const DEFAULT_SMTP_USER = 'twinkle.verma@fieldassist.com';
 const DEFAULT_SMTP_HOST = 'smtp.gmail.com';
 const DEFAULT_SMTP_PORT = 465;
 export const DEFAULT_FROM_EMAIL = '"Twinkle Verma - FieldAssist HR" <twinkle.verma@fieldassist.com>';
@@ -58,8 +58,7 @@ export function getServerEmailConfig(): ServerEmailProviderConfig {
   const stored = loadStoredSmtpConfig();
   const preferred = (process.env.EMAIL_PROVIDER || '').toLowerCase().trim();
   const smtpUser = (process.env.SMTP_USER || stored.smtpUser || DEFAULT_SMTP_USER).trim();
-  const rawPass = (process.env.SMTP_PASS || stored.smtpPass || DEFAULT_SMTP_PASS).replace(/\s+/g, '');
-  const smtpPass = rawPass && rawPass !== 'hsideusbifqpldgw' ? rawPass : DEFAULT_SMTP_PASS;
+  const smtpPass = (process.env.SMTP_PASS || stored.smtpPass || '').replace(/\s+/g, '');
   const hasSmtp = Boolean(smtpUser && smtpPass);
 
   const activeFrom = (process.env.EMAIL_FROM && !process.env.EMAIL_FROM.includes('flick2know') && !process.env.EMAIL_FROM.includes('fieldassist.in'))
@@ -121,8 +120,7 @@ function createSmtpTransporter(customConfig?: Partial<StoredSmtpConfig>) {
   const port = Number(customConfig?.smtpPort || process.env.SMTP_PORT || stored.smtpPort) || defaultPort;
   const secure = port === 465;
   const user = (customConfig?.smtpUser || process.env.SMTP_USER || stored.smtpUser || DEFAULT_SMTP_USER).trim();
-  const rawPass = (customConfig?.smtpPass || process.env.SMTP_PASS || stored.smtpPass || '').replace(/\s+/g, '');
-  const pass = rawPass && rawPass !== 'hsideusbifqpldgw' ? rawPass : DEFAULT_SMTP_PASS;
+  const pass = (customConfig?.smtpPass || process.env.SMTP_PASS || stored.smtpPass || '').replace(/\s+/g, '');
 
   return nodemailer.createTransport({
     host,
