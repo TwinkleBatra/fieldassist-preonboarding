@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Filter, Plus, Users, Clock, CheckCircle2, UserCheck, AlertCircle, Eye, Mail, FileText, ChevronRight, ShieldCheck, Download, Globe, MapPin, Link2, Copy, Check, X, FileCheck, Table, FileSpreadsheet, Trash2, Pencil } from 'lucide-react';
+import { Search, Filter, Plus, Users, Clock, CheckCircle2, UserCheck, AlertCircle, Eye, Mail, FileText, ChevronRight, ShieldCheck, Download, Globe, MapPin, Link2, Copy, Check, X, FileCheck, Table, FileSpreadsheet, Trash2, Pencil, RefreshCw } from 'lucide-react';
 import { Candidate, OnboardingStatus, JoiningLocation, EmailStageKey } from '../../types';
 import { dispatchCandidateEmail } from '../../services/emailDispatcherService';
 import { formatJoiningDate, getTodayDateString, getEffectiveCandidateStatus, isCandidateJoinedLive } from '../../utils/dateUtils';
@@ -9,16 +9,16 @@ import { CandidateAvatar } from '../CandidateAvatar';
 import { getCandidateAccessUrl } from '../../utils/appUrl';
 import { toTitleCase } from '../../utils/textUtils';
 import { INITIAL_LOCATIONS } from '../../services/mockData';
-import { auth, User as FirebaseUser } from '../../lib/firebase';
 
 interface HRDashboardProps {
   candidates: Candidate[];
   locations: JoiningLocation[];
-  currentUser?: FirebaseUser | null;
+  hrEmail?: string;
   onSelectCandidateToInspect: (candidate: Candidate) => void;
   onOpenAddModal: () => void;
   onOpenLocationManager: () => void;
   onSwitchToCandidateView: (candidateId: string) => void;
+  onRegenerateAccessCode?: (candidateId: string) => Promise<void> | void;
   onSendReminder: (candidateName: string, email: string) => void;
   onCandidateUpdated?: () => void;
   onDeleteCandidate?: (candidateId: string) => void;
@@ -30,11 +30,12 @@ interface HRDashboardProps {
 export const HRDashboard: React.FC<HRDashboardProps> = ({
   candidates,
   locations,
-  currentUser,
+  hrEmail,
   onSelectCandidateToInspect,
   onOpenAddModal,
   onOpenLocationManager,
   onSwitchToCandidateView,
+  onRegenerateAccessCode,
   onSendReminder,
   onCandidateUpdated,
   onDeleteCandidate,
@@ -53,6 +54,17 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
   const [linkModalData, setLinkModalData] = useState<{ candidateName: string; accessCode: string; url: string } | null>(null);
   const [modalCopied, setModalCopied] = useState(false);
   const [isGoogleSheetsModalOpen, setIsGoogleSheetsModalOpen] = useState(false);
+
+  const handleRegenerateAccessCodeClick = async (candidate: Candidate) => {
+    if (!onRegenerateAccessCode) return;
+    const confirmed = window.confirm(
+      `Issue a new access code for ${candidate.name}? The current code ${candidate.accessCode || ''} stops working straight away.`
+    );
+    if (!confirmed) return;
+    await onRegenerateAccessCode(candidate.id);
+    setToastMessage(`New access code issued for ${candidate.name}. The old code no longer works.`);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
   const [isManageHRAccessOpen, setIsManageHRAccessOpen] = useState(false);
 
   const fallbackCopyTextToClipboard = (text: string): boolean => {
@@ -557,7 +569,12 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
                 <>
                   {/* 1. Upcoming Joiners First (Nearest joining date first, bold name and date) */}
                   {upcomingCandidates.map(candidate => (
-                    <tr key={candidate.id} className="hover:bg-purple-50/30 transition group">
+                    <tr
+                      key={candidate.id}
+                      onClick={() => onSelectCandidateToInspect(candidate)}
+                      className="hover:bg-purple-50/30 transition group cursor-pointer"
+                      title="Open this candidate's page"
+                    >
                       
                       {/* Candidate Name & Email */}
                       <td className="py-4 px-4">
@@ -712,8 +729,19 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
                       </td>
 
                       {/* Action buttons */}
-                      <td className="py-4 px-4 text-right">
+                      <td className="py-4 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
+                          {onRegenerateAccessCode && (
+                            <button
+                              onClick={() => handleRegenerateAccessCodeClick(candidate)}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] transition border border-slate-300 flex items-center gap-1 cursor-pointer"
+                              title="Issue a new access code and invalidate the old one"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">New Code</span>
+                            </button>
+                          )}
+
                           <button
                             onClick={() => handleCopyAccessLink(candidate)}
                             className={`px-2.5 py-1.5 rounded-lg font-bold text-[11px] transition border flex items-center gap-1 cursor-pointer ${
@@ -802,7 +830,12 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
 
                   {/* 3. Already-Joined Candidates (Slightly muted rows, green "Joined ✓" badge) */}
                   {joinedCandidates.map(candidate => (
-                    <tr key={candidate.id} className="opacity-80 bg-slate-50/60 hover:opacity-100 hover:bg-emerald-50/20 transition group">
+                    <tr
+                      key={candidate.id}
+                      onClick={() => onSelectCandidateToInspect(candidate)}
+                      className="opacity-80 bg-slate-50/60 hover:opacity-100 hover:bg-emerald-50/20 transition group cursor-pointer"
+                      title="Open this candidate's page"
+                    >
                       
                       {/* Candidate Name & Email */}
                       <td className="py-4 px-4">
@@ -906,8 +939,19 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
                       </td>
 
                       {/* Action buttons */}
-                      <td className="py-4 px-4 text-right">
+                      <td className="py-4 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
+                          {onRegenerateAccessCode && (
+                            <button
+                              onClick={() => handleRegenerateAccessCodeClick(candidate)}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] transition border border-slate-300 flex items-center gap-1 cursor-pointer"
+                              title="Issue a new access code and invalidate the old one"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">New Code</span>
+                            </button>
+                          )}
+
                           <button
                             onClick={() => handleCopyAccessLink(candidate)}
                             className={`px-2.5 py-1.5 rounded-lg font-bold text-[11px] transition border flex items-center gap-1 cursor-pointer ${
@@ -1059,7 +1103,7 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
       <ManageHRAccessModal
         isOpen={isManageHRAccessOpen}
         onClose={() => setIsManageHRAccessOpen(false)}
-        currentUser={currentUser || auth.currentUser}
+        currentUserEmail={hrEmail}
       />
 
       {/* Delete Candidate Confirmation Modal */}

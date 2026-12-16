@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Plus, Trash2, X, AlertCircle, CheckCircle2, Loader2, User, Crown } from 'lucide-react';
-import { User as FirebaseUser } from '../../lib/firebase';
 import { 
   HRAdminDoc, 
   OWNER_EMAIL, 
@@ -13,13 +12,13 @@ import {
 interface ManageHRAccessModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currentUser?: FirebaseUser | null;
+  currentUserEmail?: string;
 }
 
 export const ManageHRAccessModal: React.FC<ManageHRAccessModalProps> = ({
   isOpen,
   onClose,
-  currentUser
+  currentUserEmail
 }) => {
   const [admins, setAdmins] = useState<HRAdminDoc[]>([]);
   const [emailInput, setEmailInput] = useState('');
@@ -29,7 +28,7 @@ export const ManageHRAccessModal: React.FC<ManageHRAccessModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const currentUserEmail = currentUser?.email?.trim().toLowerCase() || '';
+  const actorEmail = currentUserEmail?.trim().toLowerCase() || '';
 
   const loadAdmins = async () => {
     setIsLoading(true);
@@ -84,7 +83,7 @@ export const ManageHRAccessModal: React.FC<ManageHRAccessModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const newAdmin = await addHRAdmin(cleanEmail, currentUserEmail || 'HR Admin');
+      const newAdmin = await addHRAdmin(cleanEmail, actorEmail || 'HR Admin');
       setAdmins(prev => [...prev, newAdmin]);
       setEmailInput('');
       setSuccessMsg(`Successfully granted HR access to ${cleanEmail}.`);
@@ -104,7 +103,7 @@ export const ManageHRAccessModal: React.FC<ManageHRAccessModalProps> = ({
       return;
     }
 
-    if (cleanEmail === currentUserEmail) {
+    if (cleanEmail === actorEmail) {
       setError('You cannot remove your own HR access.');
       return;
     }
@@ -219,7 +218,7 @@ export const ManageHRAccessModal: React.FC<ManageHRAccessModalProps> = ({
             <div className="space-y-2">
               {admins.map((admin) => {
                 const isOwner = admin.email.toLowerCase() === OWNER_EMAIL.toLowerCase();
-                const isSelf = admin.email.toLowerCase() === currentUserEmail;
+                const isSelf = admin.email.toLowerCase() === actorEmail;
                 const isRemoving = removingEmail === admin.email.toLowerCase();
 
                 return (
