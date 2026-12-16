@@ -18,9 +18,9 @@ import { HRAuthModal } from './components/hr/HRAuthModal';
 import { PostOnboardingTransitionView } from './components/candidate/PostOnboardingTransitionView';
 import { getCandidateAccessInfo } from './utils/dateUtils';
 import { getHRBPForDepartment } from './utils/hrbp';
-import { auth, signOut, onAuthStateChanged, User as FirebaseUser, lookupCandidateInFirestore } from './lib/firebase';
-import { isApprovedHREmail, checkIsHRUser } from './utils/hrAuth';
-import { seedOwnerHRAdmin } from './services/hrAdminService';
+import { lookupCandidateInFirestore } from './lib/firebase';
+import { getStoredHRSession, verifyHRSession, signOutHR } from './services/hrSessionAuth';
+import { clearCandidateSession } from './services/candidateSessionAuth';
 
 import {
   getCandidates,
@@ -39,11 +39,27 @@ import {
   saveLocation,
   deleteLocation,
   syncCandidatesWithFirestore,
-  updateCandidateSchedule
+  updateCandidateSchedule,
+  regenerateAccessCode
 } from './services/candidateStorage';
 import { dispatchCandidateEmail } from './services/emailDispatcherService';
 import { Candidate, CandidateFormData, FAQItem, OnboardingStatus, RequiredDocument, JoiningLocation, FirstDayScheduleItem } from './types';
 import { Calendar, ClipboardList, CheckCircle2, HelpCircle, User, MessageSquare } from 'lucide-react';
+import { getCandidateAccessUrl } from './utils/appUrl';
+
+/**
+ * Two separate pages, each with its own login:
+ *   /admin (legacy /hr)  HR admin page, gated by the HR email + code session
+ *   everything else      candidate page, gated by the candidate access code
+ */
+const ADMIN_PATHS = ['/admin', '/hr'];
+
+function isAdminPath(pathname: string, params: URLSearchParams): boolean {
+  const onAdminPath = ADMIN_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(path + '/')
+  );
+  return onAdminPath || params.get('view') === 'hr';
+}
 
 export default function App() {
   const [activeView, setActiveView] = useState<'candidate' | 'hr'>('candidate');
@@ -54,13 +70,8 @@ export default function App() {
   
   // Auth & Access States
   const [isCandidateLoggedIn, setIsCandidateLoggedIn] = useState<boolean>(false);
-  const [isHRAuthenticated, setIsHRAuthenticated] = useState<boolean>(() => {
-    const user = auth.currentUser;
-    const sessionAuth = typeof window !== 'undefined' && sessionStorage.getItem('fa_hr_auth') === 'true';
-    return Boolean((user && user.email && isApprovedHREmail(user.email)) || sessionAuth);
-  });
-  const [hrUser, setHrUser] = useState<FirebaseUser | null>(() => auth.currentUser);
-  const [unapprovedHREmail, setUnapprovedHREmail] = useState<string | null>(null);
+  const [isHRAuthenticated, setIsHRAuthenticated] = useState<boolean>(() => getStoredHRSession() !== null);
+  const [hrEmail, setHrEmail] = useState<string | null>(() => getStoredHRSession()?.email || null);
   const [firestoreError, setFirestoreError] = useState<string | null>(null);
 
   // Active Candidate Portal Tab
@@ -79,77 +90,50 @@ export default function App() {
   const [candidateToEdit, setCandidateToEdit] = useState<Candidate | null>(null);
   const [unmatchedUrlCode, setUnmatchedUrlCode] = useState<string>('');
 
-  // Listen to Firebase Auth state for authorized HR users
+  // Restore the HR session saved on this device and re-check it with the server
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user && user.email) {
-        const isAuth = await checkIsHRUser(user);
-        if (isAuth) {
-          setHrUser(user);
-          setIsHRAuthenticated(true);
-          setUnapprovedHREmail(null);
-          sessionStorage.setItem('fa_hr_auth', 'true');
-          // Ensure owner admin record in hrAdmins is seeded
-          seedOwnerHRAdmin().catch(() => {});
-          // With confirmed HR authorization, sync candidates from Firestore
-          syncCandidatesWithFirestore().then(synced => {
-            if (synced && synced.length > 0) {
-              setCandidates(synced);
-            }
-          }).catch(err => {
-            console.warn('Sync candidates on auth change notice:', err);
-          });
-        } else {
-          setHrUser(null);
-          setIsHRAuthenticated(false);
-          sessionStorage.removeItem('fa_hr_auth');
-          const pathname = window.location.pathname;
-          const isHr = pathname === '/hr' || pathname.startsWith('/hr') || new URLSearchParams(window.location.search).get('view') === 'hr';
-          if (isHr) {
-            setUnapprovedHREmail(user.email);
-            setIsHRAuthModalOpen(true);
-            await signOut(auth);
-          }
-        }
-      } else {
-        setHrUser(null);
-        setIsHRAuthenticated(false);
-        sessionStorage.removeItem('fa_hr_auth');
-      }
-    });
+    let cancelled = false;
 
-    return () => unsubscribe();
+    verifyHRSession().then(session => {
+      if (cancelled) return;
+      if (!session) {
+        setHrEmail(null);
+        setIsHRAuthenticated(false);
+        return;
+      }
+      setHrEmail(session.email);
+      setIsHRAuthenticated(true);
+      syncCandidatesWithFirestore().then(synced => {
+        if (synced && synced.length > 0) {
+          setCandidates(synced);
+        }
+      }).catch(err => {
+        console.warn('Sync candidates on HR session restore notice:', err);
+      });
+    }).catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Synchronize route with URL path
+  // Synchronize route with URL path: /admin is the HR page, everything else is the candidate page
   useEffect(() => {
     const handleLocationChange = async () => {
       const pathname = window.location.pathname;
       const urlParams = new URLSearchParams(window.location.search);
-      const isHr = pathname === '/hr' || pathname.startsWith('/hr') || urlParams.get('view') === 'hr';
+      const isHr = isAdminPath(pathname, urlParams);
 
       if (isHr) {
         setActiveView('hr');
-        const currentUser = auth.currentUser;
-        if (currentUser && currentUser.email) {
-          const isAuth = await checkIsHRUser(currentUser);
-          setIsHRAuthenticated(isAuth);
-          if (!isAuth) {
-            setUnapprovedHREmail(currentUser.email);
-            setIsHRAuthModalOpen(true);
-            await signOut(auth);
-          } else {
-            setHrUser(currentUser);
-          }
+        const session = getStoredHRSession();
+        if (session) {
+          setHrEmail(session.email);
+          setIsHRAuthenticated(true);
+          setIsHRAuthModalOpen(false);
         } else {
-          const hasSessionAuth = sessionStorage.getItem('fa_hr_auth') === 'true';
-          if (hasSessionAuth) {
-            setIsHRAuthenticated(true);
-            setIsHRAuthModalOpen(false);
-          } else {
-            setIsHRAuthenticated(false);
-            setIsHRAuthModalOpen(true);
-          }
+          setIsHRAuthenticated(false);
+          setIsHRAuthModalOpen(true);
         }
       } else {
         setActiveView('candidate');
@@ -183,7 +167,7 @@ export default function App() {
     const urlParams = new URLSearchParams(window.location.search);
     const codeParam = urlParams.get('accessCode') || urlParams.get('code') || urlParams.get('email');
     const pathname = window.location.pathname;
-    const isHrRoute = pathname === '/hr' || pathname.startsWith('/hr') || urlParams.get('view') === 'hr';
+    const isHrRoute = isAdminPath(pathname, urlParams);
 
     if (codeParam) {
       const trimmedCode = codeParam.trim();
@@ -221,6 +205,8 @@ export default function App() {
     setIsCandidateLoggedIn(true);
   };
 
+  // The login modal already had the server check this candidate's code and, when it can,
+  // opened a Firebase session scoped to that one candidate id.
   const handleCandidateLogin = (candidate: Candidate) => {
     setActiveCandidateIdState(candidate.id);
     setActiveCandidateId(candidate.id);
@@ -230,23 +216,21 @@ export default function App() {
   };
 
   const handleCandidateLogout = () => {
+    clearCandidateSession();
     setIsCandidateLoggedIn(false);
     setIsCandidateLoginModalOpen(true);
   };
 
-  const handleHRAuthSuccess = (user?: FirebaseUser) => {
-    if (user) {
-      setHrUser(user);
-    }
-    sessionStorage.setItem('fa_hr_auth', 'true');
+  const handleHRAuthSuccess = (email: string) => {
+    setHrEmail(email);
     setIsHRAuthenticated(true);
     setIsHRAuthModalOpen(false);
     setActiveView('hr');
+    if (window.location.pathname !== '/admin') {
+      window.history.pushState({}, '', '/admin');
+    }
 
-    // Ensure owner record in hrAdmins is seeded
-    seedOwnerHRAdmin().catch(() => {});
-
-    // Fetch full candidates collection from Firestore with authorized HR credentials
+    // Pull the full candidates collection now that this device is signed in
     syncCandidatesWithFirestore().then(synced => {
       if (synced && synced.length > 0) {
         setCandidates(synced);
@@ -258,7 +242,6 @@ export default function App() {
 
   const handleHRAuthClose = () => {
     setIsHRAuthModalOpen(false);
-    setUnapprovedHREmail(null);
     if (!isHRAuthenticated) {
       // Redirect back to root candidate portal if HR auth closed without unlocking
       window.history.pushState({}, '', '/');
@@ -269,15 +252,10 @@ export default function App() {
     }
   };
 
-  const handleExitHR = async () => {
-    try {
-      await signOut(auth);
-    } catch (err) {
-      console.warn('Firebase sign-out notice:', err);
-    }
-    sessionStorage.removeItem('fa_hr_auth');
+  const handleExitHR = () => {
+    signOutHR();
     setIsHRAuthenticated(false);
-    setHrUser(null);
+    setHrEmail(null);
     window.history.pushState({}, '', '/');
     setActiveView('candidate');
     setIsCandidateLoggedIn(false);
@@ -385,11 +363,26 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSwitchToCandidateViewFromHR = (candidateId: string) => {
-    handleSelectCandidate(candidateId);
-    setActiveView('candidate');
-    setCandidateTab('overview');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  /**
+   * Opens the candidate page in a new tab, the way the candidate receives it.
+   * The candidate still signs in there with their access code, so an HR session
+   * never reads a candidate record by itself.
+   */
+  /** Issues a fresh access code for a candidate, invalidating the previous one. */
+  const handleRegenerateAccessCode = async (candidateId: string) => {
+    const updated = await regenerateAccessCode(candidateId);
+    if (!updated) return;
+    setCandidates(getCandidates());
+    if (inspectCandidate && inspectCandidate.id === candidateId) {
+      setInspectCandidate(updated);
+    }
+  };
+
+  const handleOpenCandidatePortal = (candidateId: string) => {
+    const target = candidates.find(c => c.id === candidateId);
+    const accessCode = (target?.accessCode || target?.id || '').trim();
+    if (!accessCode) return;
+    window.open(getCandidateAccessUrl(accessCode), '_blank', 'noopener,noreferrer');
   };
 
   const handleSaveLocation = (loc: JoiningLocation) => {
@@ -476,6 +469,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
       
       {/* Top Header */}
+      {(activeView === 'candidate' || isHRAuthenticated) && (
       <Header
         activeView={activeView}
         candidates={candidates}
@@ -486,10 +480,13 @@ export default function App() {
         onOpenCandidateLogin={() => setIsCandidateLoginModalOpen(true)}
         isHRAuthenticated={isHRAuthenticated}
         onLogoutHR={handleExitHR}
-        hrEmail={hrUser?.email || undefined}
+        hrEmail={hrEmail || undefined}
       />
+      )}
 
       {/* Main Container */}
+      {/* The admin sign-in page owns the whole screen; the candidate shell is not rendered behind it. */}
+      {!(activeView === 'hr' && !isHRAuthenticated) && (
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         
         {/* CANDIDATE PORTAL EXPERIENCE */}
@@ -622,17 +619,18 @@ export default function App() {
         })()}
 
         {/* HR DASHBOARD EXPERIENCE */}
-        {activeView === 'hr' && (
+        {activeView === 'hr' && isHRAuthenticated && (
           <HRDashboard
             candidates={candidates}
             locations={locations}
-            currentUser={hrUser}
+            hrEmail={hrEmail || undefined}
             firestoreError={firestoreError}
             onClearFirestoreError={() => setFirestoreError(null)}
             onSelectCandidateToInspect={setInspectCandidate}
             onOpenAddModal={() => setIsAddCandidateOpen(true)}
             onOpenLocationManager={() => setIsLocationManagerOpen(true)}
-            onSwitchToCandidateView={handleSwitchToCandidateViewFromHR}
+            onSwitchToCandidateView={handleOpenCandidatePortal}
+            onRegenerateAccessCode={handleRegenerateAccessCode}
             onSendReminder={(name, email) => {
               setCandidates(getCandidates());
             }}
@@ -645,20 +643,23 @@ export default function App() {
         )}
 
       </main>
+      )}
 
       {/* Modals */}
+      {/* Candidate login belongs to the candidate page only */}
       <CandidateLoginModal
-        isOpen={isCandidateLoginModalOpen}
+        isOpen={activeView === 'candidate' && isCandidateLoginModalOpen}
         onLogin={handleCandidateLogin}
         candidates={candidates}
         initialCode={unmatchedUrlCode}
       />
 
+      {/* Admin login is its own page: shown on /admin, and only until the session is valid */}
       <HRAuthModal
-        isOpen={isHRAuthModalOpen}
+        variant="page"
+        isOpen={activeView === 'hr' && !isHRAuthenticated}
         onClose={handleHRAuthClose}
         onSuccess={handleHRAuthSuccess}
-        initialUnapprovedEmail={unapprovedHREmail}
       />
 
       <AddedCandidateSuccessModal
@@ -666,8 +667,7 @@ export default function App() {
         isOpen={Boolean(newlyAddedCandidate)}
         onClose={() => setNewlyAddedCandidate(null)}
         onOpenCandidatePortal={(candidateId) => {
-          handleSwitchToCandidateViewFromHR(candidateId);
-          setIsCandidateLoggedIn(true);
+          handleOpenCandidatePortal(candidateId);
         }}
       />
 
@@ -713,7 +713,7 @@ export default function App() {
         onUpdateStatus={handleUpdateStatus}
         onReassignLocation={handleReassignLocation}
         onVerifyDoc={handleVerifyDoc}
-        onSwitchToCandidateView={handleSwitchToCandidateViewFromHR}
+        onSwitchToCandidateView={handleOpenCandidatePortal}
         onUpdateSchedule={handleUpdateSchedule}
         onDeleteCandidate={handleDeleteCandidate}
         onEditCandidate={setCandidateToEdit}
