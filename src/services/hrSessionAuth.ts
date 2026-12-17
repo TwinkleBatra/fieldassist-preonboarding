@@ -90,7 +90,7 @@ export async function requestHRCode(email: string): Promise<{ ok: boolean; messa
  */
 export async function isPasswordSignInEnabled(): Promise<boolean> {
   try {
-    const res = await fetch('/api/auth/password-status', {
+    const res = await fetch('/api/auth/password', {
       method: 'GET',
       headers: { Accept: 'application/json' },
       cache: 'no-store'
@@ -120,15 +120,15 @@ async function completeSignIn(data: any): Promise<{ ok: boolean; message?: strin
 }
 
 /**
- * Signs in with the shared HR password (api/auth/password-sign-in). It lands in the
- * same 30-day session as a code sign-in, so everything after it is unchanged.
+ * Signs in with the shared HR password (api/auth/password). It lands in the same
+ * 30-day session as a code sign-in, so everything after it is unchanged.
  */
 export async function signInHRWithPassword(
   email: string,
   password: string
 ): Promise<{ ok: boolean; message?: string; session?: HRSession }> {
   try {
-    const res = await fetch('/api/auth/password-sign-in', {
+    const res = await fetch('/api/auth/password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email.trim().toLowerCase(), password })
