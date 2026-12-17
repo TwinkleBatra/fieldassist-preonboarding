@@ -231,3 +231,45 @@ export function getEffectiveCandidateStatus(candidate?: Partial<Candidate> | nul
 
   return (candidate.status as OnboardingStatus) || 'Offer Accepted';
 }
+
+export type WelcomeBadgeTone = 'ready' | 'review' | 'pending' | 'countdown' | 'neutral';
+
+export interface WelcomeBadge {
+  label: string;
+  tone: WelcomeBadgeTone;
+}
+
+/**
+ * The badge on the candidate welcome card, derived from the joining date and the form
+ * rather than from the stored status. The stored status can say "Ready for Day 1"
+ * while the same card counts down to a date a week away with the form at 0%, which is
+ * the contradiction this replaces: one short, true fact at a time.
+ */
+export function getWelcomeBadge(candidate?: Partial<Candidate> | null): WelcomeBadge {
+  if (!candidate) return { label: 'Offer accepted', tone: 'neutral' };
+
+  const statusStr = (candidate.status || '').toLowerCase();
+  if (statusStr.includes('cancel') || statusStr.includes('reject') || statusStr.includes('inactive')) {
+    return { label: candidate.status || 'On hold', tone: 'neutral' };
+  }
+
+  const days = getDaysUntilJoining(candidate.joiningDate);
+  const completion = candidate.formData?.completionPercentage ?? 0;
+  const formStatus = (candidate.formStatus || '').toLowerCase();
+  const formDone = formStatus === 'completed' || formStatus === 'verified' || completion >= 100;
+
+  if (days < 0) {
+    return { label: candidate.status === 'Onboarding Complete' ? 'Onboarding complete' : 'Joined', tone: 'ready' };
+  }
+
+  if (formStatus === 'under review') {
+    return { label: 'Form under review', tone: 'review' };
+  }
+
+  if (days <= 1) {
+    if (formDone) return { label: 'Ready for Day 1', tone: 'ready' };
+    return { label: days === 0 ? 'Joining today, form pending' : 'Form pending', tone: 'pending' };
+  }
+
+  return { label: formDone ? `${days} days to go` : `${days} days to go · form pending`, tone: formDone ? 'countdown' : 'pending' };
+}

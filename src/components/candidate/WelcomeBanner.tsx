@@ -1,7 +1,7 @@
 import React from 'react';
 import { Calendar, MapPin, Clock, CheckCircle2, AlertCircle, Sparkles, UserCheck } from 'lucide-react';
 import { Candidate } from '../../types';
-import { formatJoiningDate, getDaysUntilJoining, getCandidateAccessInfo, getEffectiveCandidateStatus } from '../../utils/dateUtils';
+import { formatJoiningDate, getDaysUntilJoining, getCandidateAccessInfo, getWelcomeBadge, WelcomeBadge } from '../../utils/dateUtils';
 import { toTitleCase } from '../../utils/textUtils';
 
 interface WelcomeBannerProps {
@@ -16,37 +16,33 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
   const daysLeft = getDaysUntilJoining(candidate.joiningDate);
   const accessInfo = getCandidateAccessInfo(candidate.joiningDate);
 
-  const getStatusBadge = (status: Candidate['status']) => {
-    switch (status) {
-      case 'Ready for Day 1':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            Ready for Day 1
-          </span>
-        );
-      case 'Under Review':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
-            Form Under HR Review
-          </span>
-        );
-      case 'Form Pending':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
-            <AlertCircle className="w-3.5 h-3.5 text-purple-600" />
-            Pre-Onboarding Form Pending
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">
-            <UserCheck className="w-3.5 h-3.5 text-slate-600" />
-            {status}
-          </span>
-        );
-    }
+  const getStatusBadge = (badge: WelcomeBadge) => {
+    const icon = badge.tone === 'ready' ? CheckCircle2
+      : badge.tone === 'review' || badge.tone === 'pending' ? (badge.tone === 'review' ? Clock : AlertCircle)
+      : badge.tone === 'countdown' ? Sparkles
+      : UserCheck;
+    const Icon = icon;
+    const styles: Record<WelcomeBadge['tone'], string> = {
+      ready: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      review: 'bg-amber-100 text-amber-800 border-amber-200',
+      pending: 'bg-amber-100 text-amber-800 border-amber-200',
+      countdown: 'bg-purple-100 text-purple-800 border-purple-200',
+      neutral: 'bg-slate-100 text-slate-800 border-slate-200'
+    };
+    const iconStyles: Record<WelcomeBadge['tone'], string> = {
+      ready: 'text-emerald-600',
+      review: 'text-amber-600',
+      pending: 'text-amber-600',
+      countdown: 'text-purple-600',
+      neutral: 'text-slate-600'
+    };
+
+    return (
+      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${styles[badge.tone]}`}>
+        <Icon className={`w-3.5 h-3.5 ${iconStyles[badge.tone]}`} />
+        {badge.label}
+      </span>
+    );
   };
 
   const formattedJoiningDate = formatJoiningDate(candidate.joiningDate, {
@@ -72,7 +68,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
               <Sparkles className="w-3 h-3 text-purple-300" />
               Welcome to the Squad
             </span>
-            {getStatusBadge(getEffectiveCandidateStatus(candidate))}
+            {getStatusBadge(getWelcomeBadge(candidate))}
           </div>
 
           <div>
