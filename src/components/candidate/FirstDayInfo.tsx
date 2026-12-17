@@ -266,12 +266,12 @@ export const FirstDayInfo: React.FC<FirstDayInfoProps> = ({ candidate, onOpenCon
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Clock className="w-4 h-4 text-purple-700" />
-              Day 1 Orientation Schedule
+              Your first day
             </h3>
-            <p className="text-xs text-slate-500">Your personalized itinerary for your first day at FieldAssist</p>
+            <p className="text-xs text-slate-500">How the day runs, from the moment you arrive to the end of it.</p>
           </div>
           <span className="text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1 rounded-full w-fit">
-            {candidate.schedule?.length || 0} Planned Sessions
+            {candidate.schedule?.length || 0} steps
           </span>
         </div>
 
@@ -288,10 +288,10 @@ export const FirstDayInfo: React.FC<FirstDayInfoProps> = ({ candidate, onOpenCon
 
               {/* Content Box */}
               <div className="pl-8 sm:pl-0 flex-1 bg-slate-50/70 hover:bg-purple-50/40 p-4 rounded-xl border border-slate-200/60 transition">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="sm:hidden text-xs font-bold text-purple-800">{item.time}</span>
                   <h4 className="text-sm font-bold text-slate-900">{item.title}</h4>
-                  <span className={`text-[11px] font-semibold border px-2 py-0.5 rounded-md flex items-center gap-1 ${
+                  <span className={`ml-auto text-[11px] font-semibold border px-2 py-0.5 rounded-md flex items-center gap-1 ${
                     item.location?.toLowerCase().includes('video') || item.location?.toLowerCase().includes('call')
                       ? 'bg-purple-50 border-purple-200 text-purple-700'
                       : item.location?.toLowerCase().includes('online')

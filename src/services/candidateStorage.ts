@@ -1,6 +1,7 @@
 import { Candidate, FAQItem, HRQuery, RequiredDocument, CandidateFormData, JoiningLocation, FirstDayScheduleItem, EmailStageKey, EmailStageLog } from '../types';
 import { INITIAL_CANDIDATES, INITIAL_FAQS, INITIAL_LOCATIONS, DEFAULT_FIELDASSIST_SCHEDULE, DEFAULT_REMOTE_SCHEDULE } from './mockData';
 import { saveCandidateToFirestore, fetchCandidatesFromFirestore, deleteCandidateFromFirestore, auth } from '../lib/firebase';
+import { buildOfficeFirstDay } from '../utils/firstDaySchedule';
 import { EMAIL_TEMPLATES, extractFirstName, calculateTargetDate } from './emailTemplates';
 import { getHRBPForDepartment } from '../utils/hrbp';
 import { syncCandidateToGoogleSheets, syncDocumentUpdateToGoogleSheets, syncDocumentAndCandidate } from './googleSheetsSync';
@@ -148,7 +149,10 @@ export const ensureLatestSchedule = (candidate: Candidate): { candidate: Candida
 
   if (!candidate.schedule || candidate.schedule.length === 0) {
     return {
-      candidate: { ...candidate, schedule: isRemote ? DEFAULT_REMOTE_SCHEDULE : DEFAULT_FIELDASSIST_SCHEDULE },
+      candidate: {
+        ...candidate,
+        schedule: isRemote ? DEFAULT_REMOTE_SCHEDULE : buildOfficeFirstDay(candidate.reportingTime)
+      },
       updated: true
     };
   }
@@ -181,6 +185,13 @@ export const ensureLatestSchedule = (candidate: Candidate): { candidate: Candida
 
   // If schedule starts with old 10:30 AM time or has outdated titles, upgrade to the 11:00 AM - 4:00 PM schedule
   const startsAt1030 = candidate.schedule[0]?.time === '10:30 AM';
+  // The previous built-in day, replaced by the timeline built from the reporting time.
+  const hasPreviousDefaultTitles = candidate.schedule.some(item =>
+    item.title === 'Arrival & Welcome' ||
+    item.title === 'Laptop & Welcome Kit' ||
+    item.title === 'Buddy Meet' ||
+    item.title === 'Office Tour'
+  );
   const hasObsoleteLegacyTitles = candidate.schedule.some(item => 
     item.title.includes('Welcome & Campus Reception') ||
     item.title.includes('HR Induction & Culture Overview') ||
@@ -189,12 +200,12 @@ export const ensureLatestSchedule = (candidate: Candidate): { candidate: Candida
     item.title === 'Office Tour & Manager Meet'
   );
 
-  if (startsAt1030 || hasObsoleteLegacyTitles) {
+  if (startsAt1030 || hasObsoleteLegacyTitles || hasPreviousDefaultTitles) {
     return {
       candidate: {
         ...candidate,
         reportingTime: candidate.reportingTime === '10:30 AM' ? '11:00 AM' : candidate.reportingTime,
-        schedule: isRemote ? DEFAULT_REMOTE_SCHEDULE : DEFAULT_FIELDASSIST_SCHEDULE
+        schedule: isRemote ? DEFAULT_REMOTE_SCHEDULE : buildOfficeFirstDay(candidate.reportingTime === '10:30 AM' ? '11:00 AM' : candidate.reportingTime)
       },
       updated: true
     };
