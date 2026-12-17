@@ -45,30 +45,45 @@ async function findCandidateByAccessCode(code) {
     encodeURIComponent(databaseId) +
     '/documents:runQuery';
 
-  const query = {
-    structuredQuery: {
-      from: [{ collectionId: 'candidates' }],
-      where: {
-        fieldFilter: {
-          field: { fieldPath: 'accessCode' },
-          op: 'EQUAL',
-          value: { stringValue: code }
-        }
-      },
-      limit: 1
-    }
+  const runQuery = async (field, value) => {
+    const query = {
+      structuredQuery: {
+        from: [{ collectionId: 'candidates' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: field },
+            op: 'EQUAL',
+            value: { stringValue: value }
+          }
+        },
+        limit: 1
+      }
+    };
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(query),
+      signal: AbortSignal.timeout(5000)
+    });
+
+    if (!res.ok) throw new Error('Candidate lookup failed (HTTP ' + res.status + ')');
+    const rows = await res.json();
+    return (Array.isArray(rows) ? rows.find((row) => row.document)?.document : null) || null;
   };
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(query),
-    signal: AbortSignal.timeout(5000)
-  });
-
-  if (!res.ok) throw new Error('Candidate lookup failed (HTTP ' + res.status + ')');
-  const rows = await res.json();
-  const doc = Array.isArray(rows) ? rows.find((row) => row.document)?.document : null;
+  // The sign-in form lowercases what is typed, while generated codes are uppercase
+  // (FA-XXXXXXXX) and Firestore compares strings exactly. Try the code as typed and in
+  // both cases, then the same value as an email, which is what the field promises.
+  const variants = [...new Set([code, code.toUpperCase(), code.toLowerCase()])];
+  let doc = null;
+  for (const variant of variants) {
+    doc = await runQuery('accessCode', variant);
+    if (doc) break;
+  }
+  if (!doc && code.includes('@')) {
+    doc = await runQuery('email', code.toLowerCase());
+  }
   if (!doc) return { configured: true, candidate: null };
 
   const id = (doc.name || '').split('/').pop();
