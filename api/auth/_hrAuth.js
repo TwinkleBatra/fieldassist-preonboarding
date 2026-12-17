@@ -7,6 +7,7 @@
  * Environment:
  *   HR_SESSION_SECRET   required, 32+ random characters, signs the session token
  *   HR_PASSWORD         optional shared HR password; password sign-in is off while it is unset
+ *   HR_PASSWARD         legacy alias for the same value, kept so a misspelled Vercel variable still works
  *   HR_ACCESS_CODE      shared access code for allowlisted emails
  *   HR_ACCESS_CODES     optional JSON map of email -> code, takes precedence per email
  *   HR_ALLOWED_EMAILS   optional comma separated extra emails allowed in
@@ -137,12 +138,21 @@ export function safeEqual(left, right) {
 }
 
 /**
+ * The shared HR password. HR_PASSWORD is the name to use; HR_PASSWARD is a legacy
+ * alias for the misspelled variable that was created in Vercel by mistake, so the
+ * portal works either way. Remove the alias once HR_PASSWORD exists.
+ */
+function hrPasswordValue() {
+  return process.env.HR_PASSWORD || process.env.HR_PASSWARD || '';
+}
+
+/**
  * Password sign-in is an extra door next to the emailed code, used while the mail
- * path is unavailable. It is off unless HR_PASSWORD is set on the server, so
+ * path is unavailable. It is off unless the password is set on the server, so
  * nothing changes until the variable exists.
  */
 export function passwordSignInEnabled() {
-  return (process.env.HR_PASSWORD || '').length > 0;
+  return hrPasswordValue().length > 0;
 }
 
 /**
@@ -151,7 +161,7 @@ export function passwordSignInEnabled() {
  * password's length leaks through a length check.
  */
 export function passwordMatches(candidate) {
-  const expected = process.env.HR_PASSWORD || '';
+  const expected = hrPasswordValue();
   if (!expected) return false;
   if (typeof candidate !== 'string' || candidate.length === 0) return false;
 
