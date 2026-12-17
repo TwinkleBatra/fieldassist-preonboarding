@@ -4,6 +4,7 @@ import { Candidate } from '../../types';
 import { DOCUMENT_UPLOADS_ENABLED } from '../../config/features';
 import { formatJoiningDate } from '../../utils/dateUtils';
 import { toTitleCase } from '../../utils/textUtils';
+import { isInternationalCandidate, getCandidateOfficeLabel } from '../../utils/candidateLocation';
 import { getPrimaryContactForCandidate, getHRBPForDepartment } from '../../utils/hrbp';
 
 interface FirstDayInfoProps {
@@ -101,9 +102,11 @@ export const FirstDayInfo: React.FC<FirstDayInfoProps> = ({ candidate, onOpenCon
                 </span>
               </div>
               <h3 className="text-sm font-bold text-slate-900 mt-1 line-clamp-2">
-                {isRemote ? (candidate.officeAddress || `Remote / Work From Home (${candidate.remoteCity || candidate.officeCity}, ${candidate.remoteCountry || candidate.officeCountry})`) : candidate.officeAddress}
+                {isInternationalCandidate(candidate)
+                  ? getCandidateOfficeLabel(candidate)
+                  : (isRemote ? (candidate.officeAddress || `Remote / Work From Home (${candidate.remoteCity || candidate.officeCity}, ${candidate.remoteCountry || candidate.officeCountry})`) : candidate.officeAddress)}
               </h3>
-              {!isRemote && (
+              {!isRemote && !isInternationalCandidate(candidate) && (
                 <a
                   href={candidate.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(candidate.officeAddress)}`}
                   target="_blank"

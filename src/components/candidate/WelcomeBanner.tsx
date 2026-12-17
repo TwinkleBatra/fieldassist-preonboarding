@@ -4,6 +4,8 @@ import { Candidate } from '../../types';
 import { formatJoiningDate, getDaysUntilJoining, getCandidateAccessInfo, getWelcomeBadge, WelcomeBadge } from '../../utils/dateUtils';
 import { toTitleCase } from '../../utils/textUtils';
 
+import { isInternationalCandidate, getCandidateOfficeLabel } from '../../utils/candidateLocation';
+
 interface WelcomeBannerProps {
   candidate: Candidate;
   onNavigateToSection: (sectionId: string) => void;
@@ -44,6 +46,11 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
       </span>
     );
   };
+
+  const officeAddress = (candidate.officeAddress || candidate.joiningLocation?.officeAddress || '').trim();
+  const officeLine = isInternationalCandidate(candidate)
+    ? getCandidateOfficeLabel(candidate)
+    : officeAddress || getCandidateOfficeLabel(candidate);
 
   const formattedJoiningDate = formatJoiningDate(candidate.joiningDate, {
     weekday: 'long',
@@ -91,7 +98,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
             </div>
             <div className="flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-purple-300 shrink-0" />
-              <span>Office: <strong className="text-white">{candidate.joiningLocation?.name || candidate.officeCity}{candidate.officeCountry ? `, ${candidate.officeCountry}` : ''}</strong></span>
+              <span>Office: <strong className="text-white">{officeLine}</strong></span>
             </div>
           </div>
         </div>

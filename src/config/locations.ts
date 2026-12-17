@@ -29,7 +29,7 @@ export const MASTER_LOCATIONS: MasterLocation[] = [
     type: 'office',
     ianaTimeZone: 'Asia/Kolkata',
     tzAbbreviation: 'IST',
-    officeAddress: 'FieldAssist\n149, First Floor, Universal Trade Tower,\nSector-49, Sohna-Gurugram Road,\nGurugram, Haryana – 122018',
+    officeAddress: 'FieldAssist\n149, 21st Floor, Universal Trade Tower,\nSector-49, Sohna-Gurugram Road,\nGurugram, Haryana – 122018',
     googleMapsUrl: 'https://maps.google.com/?q=Universal+Trade+Tower+Sector+49+Gurugram',
     reportingTime: '11:00 AM',
     dressCode: 'Smart Casuals',
