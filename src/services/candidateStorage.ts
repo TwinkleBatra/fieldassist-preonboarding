@@ -1,3 +1,4 @@
+import { applyLocationOverride } from './portalSettings';
 import { Candidate, FAQItem, HRQuery, RequiredDocument, CandidateFormData, JoiningLocation, FirstDayScheduleItem, EmailStageKey, EmailStageLog } from '../types';
 import { INITIAL_CANDIDATES, INITIAL_FAQS, INITIAL_LOCATIONS, DEFAULT_FIELDASSIST_SCHEDULE, DEFAULT_REMOTE_SCHEDULE } from './mockData';
 import { saveCandidateToFirestore, fetchCandidatesFromFirestore, deleteCandidateFromFirestore, auth } from '../lib/firebase';
@@ -328,11 +329,12 @@ export const getLocations = (): JoiningLocation[] => {
 
     if (hasOutdatedData || !hasGurgaon || !hasBangalore || !hasMumbai || filtered.length < 3) {
       localStorage.setItem(STORAGE_KEYS.LOCATIONS, JSON.stringify(INITIAL_LOCATIONS));
-      return INITIAL_LOCATIONS;
+      return INITIAL_LOCATIONS.map(l => applyLocationOverride(l));
     }
-    return filtered;
+    // Values HR edited in Portal Settings win over the stored record.
+    return filtered.map(l => applyLocationOverride(l));
   } catch {
-    return INITIAL_LOCATIONS;
+    return INITIAL_LOCATIONS.map(l => applyLocationOverride(l));
   }
 };
 

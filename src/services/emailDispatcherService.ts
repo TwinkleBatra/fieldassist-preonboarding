@@ -1,4 +1,5 @@
 import { Candidate, EmailStageKey, EmailStageLog } from '../types';
+import { getEmailSubjectOverride } from './portalSettings';
 import { EMAIL_TEMPLATES, extractFirstName, calculateTargetDate } from './emailTemplates';
 import { getCandidates, saveCandidate, getCandidateById } from './candidateStorage';
 
@@ -82,7 +83,9 @@ export async function dispatchCandidateEmail(
         forceResend: options.forceResend,
         isTestSimulation: options.isTestSimulation,
         triggeredBy: options.triggeredBy || 'hr_manual',
-        candidateData: candidate
+        candidateData: candidate,
+        // A subject HR edited in Portal Settings wins over the one in the template.
+        subjectOverride: getEmailSubjectOverride(stageKey)
       })
     });
 

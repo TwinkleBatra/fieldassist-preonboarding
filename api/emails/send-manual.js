@@ -21,7 +21,7 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const { candidateData, stageKey } = body;
+    const { candidateData, stageKey, subjectOverride } = body;
 
     if (!candidateData || !candidateData.email) {
       return res.status(400).json({ success: false, errorMessage: 'Candidate data with email is required' });
@@ -33,10 +33,15 @@ export default async function handler(req, res) {
 
     const { subject, bodyText, bodyHtml } = getFullEmailContent(stageKey, candidateData, origin);
 
+    // Subject line edited by HR in Portal Settings, when one is set.
+    const finalSubject = (subjectOverride || '').trim()
+      ? String(subjectOverride).replace(/{{Name}}|{{firstName}}/g, (candidateData.name || '').trim().split(' ')[0] || 'there')
+      : subject;
+
     const dispatchResult = await sendEmail({
       toEmail: candidateData.email,
       toName: candidateData.name,
-      subject,
+      subject: finalSubject,
       bodyText,
       bodyHtml,
     });
@@ -49,12 +54,12 @@ export default async function handler(req, res) {
       stageLog: {
         id: `email-${candidateData.id}-${stageKey}`,
         stageKey,
-        stageName: subject,
+        stageName: finalSubject,
         daysBeforeJoining: 0,
         targetDate: nowIso.split('T')[0],
         recipientEmail: candidateData.email,
         recipientName: candidateData.name,
-        subject,
+        subject: finalSubject,
         status: dispatchResult.success ? 'Sent' : 'Failed',
         sentAt: nowIso,
         errorMessage: dispatchResult.errorMessage,

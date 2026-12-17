@@ -1,3 +1,4 @@
+import { getFirstDayTemplate } from '../services/portalSettings';
 import { FirstDayScheduleItem } from '../types';
 
 /** "11:00 AM" -> minutes from midnight. Falls back to 11:00 AM for anything unparseable. */
@@ -24,6 +25,21 @@ function toClock(totalMinutes: number): string {
 export function buildOfficeFirstDay(reportingTime?: string): FirstDayScheduleItem[] {
   const start = toMinutes(reportingTime);
   const at = (offset: number) => toClock(start + offset);
+
+  // An HR-edited template wins over the default day below; its steps carry the same
+  // minutes-after-reporting offsets, so the times still flow from the reporting time.
+  const template = getFirstDayTemplate();
+  if (template && template.length > 0) {
+    return template
+      .slice()
+      .sort((a, b) => a.offsetMinutes - b.offsetMinutes)
+      .map(step => ({
+        time: at(step.offsetMinutes),
+        title: step.title,
+        description: step.description,
+        location: step.location
+      }));
+  }
 
   return [
     {

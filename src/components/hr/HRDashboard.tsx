@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Filter, Plus, Users, Clock, CheckCircle2, UserCheck, AlertCircle, Eye, Mail, FileText, ChevronRight, ShieldCheck, Download, Globe, MapPin, Link2, Copy, Check, X, FileCheck, Table, FileSpreadsheet, Trash2, Pencil, RefreshCw } from 'lucide-react';
+import { Search, Filter, Plus, Users, Clock, CheckCircle2, UserCheck, AlertCircle, Eye, Mail, FileText, ChevronRight, ShieldCheck, Download, Globe, MapPin, Link2, Copy, Check, X, FileCheck, Table, FileSpreadsheet, Trash2, Pencil, RefreshCw, Settings } from 'lucide-react';
 import { Candidate, OnboardingStatus, JoiningLocation, EmailStageKey } from '../../types';
 import { dispatchCandidateEmail } from '../../services/emailDispatcherService';
 import { formatJoiningDate, getTodayDateString, getEffectiveCandidateStatus, isCandidateJoinedLive } from '../../utils/dateUtils';
 import { GoogleSheetsSyncModal } from './GoogleSheetsSyncModal';
+import { PortalSettingsModal } from './PortalSettingsModal';
 import { ManageHRAccessModal } from './ManageHRAccessModal';
 import { CandidateAvatar } from '../CandidateAvatar';
 import { getCandidateAccessUrl } from '../../utils/appUrl';
@@ -54,6 +55,8 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
   const [linkModalData, setLinkModalData] = useState<{ candidateName: string; accessCode: string; url: string } | null>(null);
   const [modalCopied, setModalCopied] = useState(false);
   const [isGoogleSheetsModalOpen, setIsGoogleSheetsModalOpen] = useState(false);
+  const [isPortalSettingsOpen, setIsPortalSettingsOpen] = useState(false);
+  const [settingsVersion, setSettingsVersion] = useState(0);
 
   const handleRegenerateAccessCodeClick = async (candidate: Candidate) => {
     if (!onRegenerateAccessCode) return;
@@ -374,6 +377,15 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button
+              onClick={() => setIsPortalSettingsOpen(true)}
+              className="px-3.5 py-2.5 rounded-xl bg-purple-900/90 hover:bg-purple-800 text-white text-xs font-bold transition border border-purple-400/40 flex items-center gap-2 cursor-pointer shadow-xs"
+              title="Edit the office addresses, the first-day timeline and the email subjects a candidate sees"
+            >
+              <Settings className="w-4 h-4 text-purple-300" />
+              <span>Portal Settings</span>
+            </button>
+
             <button
               onClick={() => setIsGoogleSheetsModalOpen(true)}
               className="px-3.5 py-2.5 rounded-xl bg-emerald-900/90 hover:bg-emerald-800 text-white text-xs font-bold transition border border-emerald-400/40 flex items-center gap-2 cursor-pointer shadow-xs"
@@ -1091,6 +1103,16 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
           </div>
         </div>
       )}
+
+      {/* Portal Settings: office addresses, first-day timeline, email subjects */}
+      <PortalSettingsModal
+        key={settingsVersion}
+        isOpen={isPortalSettingsOpen}
+        onClose={() => setIsPortalSettingsOpen(false)}
+        locations={locations}
+        hrEmail={hrEmail}
+        onSaved={() => setSettingsVersion(v => v + 1)}
+      />
 
       {/* Google Sheets Sync Manager Modal */}
       <GoogleSheetsSyncModal
