@@ -33,31 +33,25 @@ export function buildOfficeFirstDay(reportingTime?: string): FirstDayScheduleIte
       location: 'Reception'
     },
     {
-      time: at(15),
-      title: 'Guest pass and security',
-      description: 'Reception will give you a guest pass and take you through the security check-in. Keep the pass with you for the day.',
-      location: 'Front desk'
-    },
-    {
       time: at(30),
       title: 'HR welcome and induction',
       description: 'A short sit-down with HR: how the day will run, the policies you should know, and who to ask for what.',
       location: 'Conference room'
     },
     {
-      time: at(90),
+      time: at(75),
       title: 'Laptop and accounts',
       description: 'Collect your laptop and get your email and other accounts set up with IT.',
       location: 'IT desk'
     },
     {
-      time: at(135),
+      time: at(120),
       title: 'Lunch with the team',
       description: 'Lunch with your team and the other new joiners. Nothing to prepare.',
       location: 'Cafeteria'
     },
     {
-      time: at(195),
+      time: at(180),
       title: 'Meet your team',
       description: 'Your manager introduces you to the team and walks you through what your first week looks like.',
       location: 'Team area'

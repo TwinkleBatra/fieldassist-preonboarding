@@ -190,7 +190,8 @@ export const ensureLatestSchedule = (candidate: Candidate): { candidate: Candida
     item.title === 'Arrival & Welcome' ||
     item.title === 'Laptop & Welcome Kit' ||
     item.title === 'Buddy Meet' ||
-    item.title === 'Office Tour'
+    item.title === 'Office Tour' ||
+    item.title === 'Guest pass and security'
   );
   const hasObsoleteLegacyTitles = candidate.schedule.some(item => 
     item.title.includes('Welcome & Campus Reception') ||
