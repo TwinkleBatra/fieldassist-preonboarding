@@ -83,6 +83,74 @@ export async function requestHRCode(email: string): Promise<{ ok: boolean; messa
   }
 }
 
+/**
+ * Asks the server whether password sign-in is switched on (HR_PASSWORD set). The
+ * password form is hidden entirely when it is not, so the portal behaves exactly as
+ * before until that variable exists.
+ */
+export async function isPasswordSignInEnabled(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/auth/password-status', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => ({}));
+    return Boolean(data?.enabled);
+  } catch {
+    return false;
+  }
+}
+
+/** Turns a successful sign-in reply into a stored session. */
+async function completeSignIn(data: any): Promise<{ ok: boolean; message?: string; session?: HRSession }> {
+  if (!data?.token || !data?.email) {
+    return { ok: false, message: data?.message || 'Sign-in failed. Please try again.' };
+  }
+
+  const session: HRSession = {
+    email: data.email,
+    token: data.token,
+    expiresAt: data.expiresAt
+  };
+  persist(session);
+  await establishFirebaseSession(data.firebaseToken);
+  return { ok: true, session };
+}
+
+/**
+ * Signs in with the shared HR password (api/auth/password-sign-in). It lands in the
+ * same 30-day session as a code sign-in, so everything after it is unchanged.
+ */
+export async function signInHRWithPassword(
+  email: string,
+  password: string
+): Promise<{ ok: boolean; message?: string; session?: HRSession }> {
+  try {
+    const res = await fetch('/api/auth/password-sign-in', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password })
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        message: data?.message || `Sign-in failed (HTTP ${res.status}).`
+      };
+    }
+
+    return await completeSignIn(data);
+  } catch (err: any) {
+    return {
+      ok: false,
+      message: err?.message || 'Could not reach the sign-in service. Check your connection and try again.'
+    };
+  }
+}
+
 export async function signInHRWithCode(
   email: string,
   code: string
@@ -102,14 +170,7 @@ export async function signInHRWithCode(
       };
     }
 
-    const session: HRSession = {
-      email: data.email,
-      token: data.token,
-      expiresAt: data.expiresAt
-    };
-    persist(session);
-    await establishFirebaseSession(data.firebaseToken);
-    return { ok: true, session };
+    return await completeSignIn(data);
   } catch (err: any) {
     return {
       ok: false,
