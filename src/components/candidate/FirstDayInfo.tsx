@@ -193,13 +193,11 @@ export const FirstDayInfo: React.FC<FirstDayInfoProps> = ({ candidate, onOpenCon
               </div>
             </div>
 
-            <button
-              onClick={onOpenContactHR}
-              className="mt-4 w-full bg-purple-700 hover:bg-purple-800 text-white font-bold py-2 px-3 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>Send Message to Twinkle</span>
-            </button>
+            {/* Plain, selectable contact details: no button, no mailto. */}
+            <div className="mt-4 pt-3 border-t border-[#dbe3f5] space-y-1">
+              <p className="text-[15px] leading-relaxed text-[#1c2a7a] select-all">Twinkle.Verma@Fieldassist.com</p>
+              <p className="text-[15px] leading-relaxed text-[#1c2a7a] select-all">+91 84475 40934</p>
+            </div>
           </div>
 
         </div>
