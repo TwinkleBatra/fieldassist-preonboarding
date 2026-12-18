@@ -11,6 +11,8 @@
  * can still sign the user in with the server session alone.
  */
 
+import { createSign } from 'node:crypto';
+
 let cachedApp = null;
 
 function serviceAccount() {
@@ -52,29 +54,46 @@ async function ensureApp() {
   return { admin, app: cachedApp };
 }
 
-async function getAuthInstance() {
-  const ready = await ensureApp();
-  if (!ready) return null;
-  // Same CommonJS story as Firestore: the modular Auth entry point is the reliable one.
-  const authMod = await import('firebase-admin/auth');
-  const getAuth = authMod.getAuth || (authMod.default && authMod.default.getAuth);
-  if (typeof getAuth === 'function') return getAuth(ready.app);
-  if (typeof ready.admin.auth === 'function') return ready.admin.auth(ready.app);
-  throw new Error('firebase-admin auth entry point not available');
+/**
+ * Firebase custom tokens are plain RS256 JWTs signed with the service account key, so
+ * they are minted here with node:crypto. The firebase-admin auth SDK pulls in an ESM-only
+ * dependency that this runtime refuses to require, and a hand-signed token is exactly
+ * what the client exchanges with signInWithCustomToken.
+ */
+function base64url(input) {
+  return Buffer.from(input).toString('base64url');
+}
+
+function mintCustomToken(uid, claims) {
+  const credentials = serviceAccount();
+  if (!credentials || !credentials.private_key || !credentials.client_email) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: 'RS256', typ: 'JWT', kid: credentials.private_key_id };
+  const payload = {
+    iss: credentials.client_email,
+    sub: credentials.client_email,
+    aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
+    iat: now,
+    exp: now + 3600,
+    uid,
+    claims: claims || {},
+  };
+  const signingInput = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(payload))}`;
+  const signature = createSign('RSA-SHA256')
+    .update(signingInput)
+    .sign(credentials.private_key)
+    .toString('base64url');
+  return `${signingInput}.${signature}`;
 }
 
 /** HR: uid is the email address, which is also what the rules look up in hrAdmins. */
 export async function createHrToken(email) {
-  const auth = await getAuthInstance();
-  if (!auth) return null;
-  return auth.createCustomToken(email, { email, role: 'hr' });
+  return mintCustomToken(email, { email, role: 'hr' });
 }
 
 /** Candidate: uid is the candidate document id, so the rules can scope the session. */
 export async function createCandidateToken(candidateId, email) {
-  const auth = await getAuthInstance();
-  if (!auth) return null;
-  return auth.createCustomToken(candidateId, { candidateId, email: email || '', role: 'candidate' });
+  return mintCustomToken(candidateId, { candidateId, email: email || '', role: 'candidate' });
 }
 
 /**
