@@ -60,51 +60,47 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
   });
 
   return (
-    <div className="candidate-hero bg-gradient-to-r from-purple-900 via-purple-800 to-indigo-900 rounded-2xl px-5 py-4 sm:px-7 sm:py-5 lg:px-8 lg:py-5 text-white shadow-xl shadow-purple-950/10 relative overflow-hidden border border-purple-700/50">
-      
-      {/* Decorative Background Accents */}
-      <div className="absolute -top-12 -right-12 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-16 -left-16 w-64 h-64 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+    <div className="candidate-hero bg-white border border-[#e0e7f8] rounded-2xl px-5 py-5 sm:px-7 sm:py-6 lg:px-8 text-[#1c2a7a] shadow-sm relative">
 
       <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 lg:gap-6">
-        
+
         {/* Left Side: Personal Info */}
-        <div className="space-y-2.5 max-w-2xl">
+        <div className="space-y-3 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-purple-500/20 text-purple-200 border border-purple-400/30">
-              <Sparkles className="w-3 h-3 text-purple-300" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#eef2fe] text-[#1c2a7a] border border-[#dbe3f5]">
+              <Sparkles className="w-3 h-3 text-[#3d4ee8]" />
               Welcome to the Squad
             </span>
             {getStatusBadge(getWelcomeBadge(candidate))}
           </div>
 
           <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white leading-tight">
-              Welcome, {toTitleCase(candidate.name)}! 👋
+            <h1 className="text-xl sm:text-2xl lg:text-[28px] font-semibold tracking-tight text-[#1c2a7a] leading-tight">
+              Welcome, {toTitleCase(candidate.name)}
             </h1>
-            <p className="mt-1 text-purple-200 text-xs sm:text-sm font-medium leading-normal">
-              We are thrilled to have you join FieldAssist as <span className="text-white font-semibold">{candidate.role}</span> in the <span className="text-white font-semibold">{candidate.department}</span> team.
+            <p className="mt-1.5 text-[15px] leading-relaxed text-[#3d4453]">
+              We are thrilled to have you join FieldAssist as <span className="text-[#1c2a7a] font-semibold">{candidate.role}</span> in the <span className="text-[#1c2a7a] font-semibold">{candidate.department}</span> team.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-y-1.5 gap-x-5 text-xs sm:text-sm text-purple-100/90 pt-0.5">
+          <div className="flex flex-wrap items-center gap-y-2 gap-x-5 text-[15px] text-[#5f6b85] pt-1">
             <div className="flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-purple-300 shrink-0" />
-              <span>Joining: <strong className="text-white">{formattedJoiningDate}</strong></span>
+              <Calendar className="w-4 h-4 text-[#3d4ee8] shrink-0" />
+              <span>Joining: <strong className="text-[#1c2a7a] font-semibold">{formattedJoiningDate}</strong></span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-purple-300 shrink-0" />
-              <span>Time: <strong className="text-white">{candidate.reportingTime} {candidate.timeZone ? `(${candidate.timeZone})` : ''}</strong></span>
+              <Clock className="w-4 h-4 text-[#3d4ee8] shrink-0" />
+              <span>Time: <strong className="text-[#1c2a7a] font-semibold">{candidate.reportingTime} {candidate.timeZone ? `(${candidate.timeZone})` : ''}</strong></span>
             </div>
             <div className="flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-purple-300 shrink-0" />
-              <span>Office: <strong className="text-white">{officeLine}</strong></span>
+              <MapPin className="w-4 h-4 text-[#3d4ee8] shrink-0" />
+              <span>Office: <strong className="text-[#1c2a7a] font-semibold">{officeLine}</strong></span>
             </div>
           </div>
         </div>
 
         {/* Right Side: Days Countdown Card & Quick Actions */}
-        <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-3.5 sm:p-4 lg:p-4.5 flex flex-col sm:flex-row lg:flex-col items-center justify-between gap-3 min-w-[240px] sm:min-w-[280px] text-center">
+        <div className="bg-[#eef2fe] border border-[#dbe3f5] rounded-xl p-4 flex flex-col sm:flex-row lg:flex-col items-center justify-between gap-3 min-w-[240px] sm:min-w-[280px] text-center">
           
           {accessInfo.isGracePeriod ? (
             <div className="space-y-1.5 w-full py-1">
