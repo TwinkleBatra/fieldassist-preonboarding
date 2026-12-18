@@ -21,7 +21,7 @@ export default async function handler(req, res) {
   if (String(req.query?.diag || '') === 'headers') {
     if (!authorised) return res.status(401).json({ status: 'error', error: 'Not authorised' });
     try {
-      const spreadsheetId = String(req.query?.id || process.env.GOOGLE_SPREADSHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q');
+      const spreadsheetId = String(req.query?.id || process.env.GOOGLE_SHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q');
       const meta = await getSpreadsheetMeta(spreadsheetId);
       const tabs = (meta.sheets || []).map(sheet => sheet.properties?.title).filter(Boolean);
       const report = [];
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
     }
   }
 
-  const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q';
+  const spreadsheetId = process.env.GOOGLE_SHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q';
   const webhookUrl = process.env.GOOGLE_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxSc3zPy8ZG8YITC9rvGtw-Xk_pLhLSJrL_ot8kcSWATiM5V8Qu8jxY-s5Uei_sq5E/exec';
 
   return res.status(200).json({
