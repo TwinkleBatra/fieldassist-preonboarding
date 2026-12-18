@@ -5,6 +5,7 @@ import { dispatchCandidateEmail } from '../../services/emailDispatcherService';
 import { formatJoiningDate, getTodayDateString, getEffectiveCandidateStatus, isCandidateJoinedLive } from '../../utils/dateUtils';
 import { GoogleSheetsSyncModal } from './GoogleSheetsSyncModal';
 import { PortalSettingsModal } from './PortalSettingsModal';
+import { PersistenceBanner } from './PersistenceBanner';
 import { ManageHRAccessModal } from './ManageHRAccessModal';
 import { CandidateAvatar } from '../CandidateAvatar';
 import { getCandidateAccessUrl } from '../../utils/appUrl';
@@ -333,7 +334,8 @@ export const HRDashboard: React.FC<HRDashboardProps> = ({
 
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
-      
+      <PersistenceBanner />
+
       {/* Visible Firestore / HR Error Toast */}
       {firestoreError && (
         <div className="bg-rose-950 text-rose-100 text-xs font-bold px-4 py-3.5 rounded-xl shadow-lg flex items-center justify-between transition border border-rose-700 animate-fadeIn">
