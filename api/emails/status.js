@@ -1,3 +1,20 @@
+import { runDueEmails, istToday } from './_dueEmails.js';
+
+/**
+ * The daily countdown run is served from this existing route so the project stays at
+ * twelve serverless functions. Vercel cron calls it with `Authorization: Bearer
+ * <CRON_SECRET>`; anyone else gets the plain status payload below.
+ */
+function isCronCall(req) {
+  const secret = (process.env.CRON_SECRET || '').trim();
+  const header = String(req.headers.authorization || '');
+  const direct = String(req.headers['x-cron-secret'] || '');
+  if (secret) {
+    return header === `Bearer ${secret}` || direct === secret;
+  }
+  return String(req.headers['x-vercel-cron'] || '') !== '';
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -10,6 +27,16 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
+  }
+
+  if (isCronCall(req)) {
+    const dryRun = String(req.query?.dry || '') === '1';
+    try {
+      const summary = await runDueEmails({ dryRun });
+      return res.status(200).json({ status: 'ok', mode: 'countdown-cron', ...summary });
+    } catch (err) {
+      return res.status(500).json({ status: 'error', mode: 'countdown-cron', error: err?.message || 'Countdown run failed' });
+    }
   }
 
   const preferred = (process.env.EMAIL_PROVIDER || '').toLowerCase().trim();
