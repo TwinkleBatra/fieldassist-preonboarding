@@ -62,8 +62,8 @@ export function buildOfficeFirstDay(reportingTime?: string): FirstDayScheduleIte
     },
     {
       time: at(120),
-      title: 'Lunch with the team',
-      description: 'Lunch with your team and the other new joiners. Nothing to prepare.',
+      title: 'Lunch with new joiners',
+      description: 'Lunch with the other new joiners. Nothing to prepare.',
       location: 'Cafeteria'
     },
     {
