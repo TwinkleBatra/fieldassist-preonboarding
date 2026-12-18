@@ -55,7 +55,12 @@ async function ensureApp() {
 async function getAuthInstance() {
   const ready = await ensureApp();
   if (!ready) return null;
-  return ready.admin.auth(ready.app);
+  // Same CommonJS story as Firestore: the modular Auth entry point is the reliable one.
+  const authMod = await import('firebase-admin/auth');
+  const getAuth = authMod.getAuth || (authMod.default && authMod.default.getAuth);
+  if (typeof getAuth === 'function') return getAuth(ready.app);
+  if (typeof ready.admin.auth === 'function') return ready.admin.auth(ready.app);
+  throw new Error('firebase-admin auth entry point not available');
 }
 
 /** HR: uid is the email address, which is also what the rules look up in hrAdmins. */
