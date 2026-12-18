@@ -106,9 +106,9 @@ export const FirstDayInfo: React.FC<FirstDayInfoProps> = ({ candidate, onOpenCon
                   ? getCandidateOfficeLabel(candidate)
                   : (isRemote ? (candidate.officeAddress || `Remote / Work From Home (${candidate.remoteCity || candidate.officeCity}, ${candidate.remoteCountry || candidate.officeCountry})`) : candidate.officeAddress)}
               </h3>
-              {!isRemote && !isInternationalCandidate(candidate) && (
+              {!isRemote && !isInternationalCandidate(candidate) && Boolean((candidate.officeAddress || candidate.joiningLocation?.officeAddress || '').trim()) && (
                 <a
-                  href={candidate.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(candidate.officeAddress)}`}
+                  href={candidate.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(candidate.officeAddress || candidate.joiningLocation?.officeAddress || '')}`}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-xs font-bold text-purple-700 hover:text-purple-800 mt-2"
