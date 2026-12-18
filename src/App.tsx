@@ -561,7 +561,7 @@ export default function App() {
 
               {/* Candidate Portal Tab Navigation Bar */}
               <div className="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-xs flex items-center justify-between overflow-x-auto scrollbar-none select-none">
-                <div className="flex items-center space-x-1 w-full">
+                <div className="flex items-center gap-1 w-full overflow-x-auto scrollbar-none">
                   {[
                     {
                       id: 'overview' as const,
@@ -600,7 +600,7 @@ export default function App() {
                         id={tab.elementId}
                         type="button"
                         onClick={() => setCandidateTab(tab.id)}
-                        className={`flex-1 min-w-[112px] py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer select-none whitespace-nowrap outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 ${
+                        className={`shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer select-none whitespace-nowrap outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 ${
                           isActive
                             ? 'bg-purple-700 text-white shadow-xs'
                             : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -801,4 +801,4 @@ export default function App() {
 
     </div>
   );
-}
+                      }
