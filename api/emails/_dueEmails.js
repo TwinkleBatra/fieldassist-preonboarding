@@ -109,8 +109,21 @@ export function isFormComplete(candidate) {
   return false;
 }
 
-/** Which stages should go out today, in order, for one candidate. */
-export function dueStagesFor(candidate, today = istToday()) {
+/** A candidate added after a stage's date has passed never gets that stage. */
+export function wasAddedAfter(candidate, dueDate) {
+  const created = String(candidate.createdAt || '').slice(0, 10);
+  if (!created) return false;
+  return created > dueDate;
+}
+
+/** A late add waits this long before the details email goes, so HR can still fix it. */
+export const LATE_ADD_DELAY_MINUTES = 30;
+
+/**
+ * Which stages should go out now, in order, for one candidate.
+ * now is an ISO timestamp so the late-add delay can be measured in minutes.
+ */
+export function dueStagesFor(candidate, today = istToday(), now = new Date().toISOString()) {
   const joiningDate = String(candidate.joiningDate || '').slice(0, 10);
   if (!joiningDate) return [];
   if (joiningDate < today) return [];
@@ -121,8 +134,26 @@ export function dueStagesFor(candidate, today = istToday()) {
     if (!dueDate) continue;
     if (dueDate > today) continue;
     if (stageKey === 'day1_1d' && joiningDate === today) continue;
+
     const log = candidate.emailAutomation?.stages?.[stageKey];
     if (log?.status === 'Sent') continue;
+
+    // A late add is a candidate created after the 3-day date had already passed:
+    // the countdowns never go out, and only the details email applies.
+    const lateAdd = wasAddedAfter(candidate, dueDateFor('comm_3d', joiningDate) || dueDate);
+
+    if (stageKey !== 'day1_1d' && wasAddedAfter(candidate, dueDate)) continue;
+
+    // Late add: the details email goes a short while after creation, not on its date.
+    if (stageKey === 'day1_1d' && lateAdd) {
+      const createdAt = new Date(candidate.createdAt || '').getTime();
+      if (!Number.isFinite(createdAt)) continue;
+      const readyAt = createdAt + LATE_ADD_DELAY_MINUTES * 60000;
+      if (new Date(now).getTime() < readyAt) continue;
+      due.push({ stageKey, dueDate, overdue: true, lateAdd: true });
+      continue;
+    }
+
     due.push({ stageKey, dueDate, overdue: dueDate < today });
   }
   return due;
@@ -196,7 +227,8 @@ export async function runDueEmails({ dryRun = false, today = istToday(), origin 
       continue;
     }
 
-    const due = dueStagesFor(candidate, today);
+    const nowIso = new Date().toISOString();
+    const due = dueStagesFor(candidate, today, nowIso);
     if (due.length === 0) continue;
 
     for (const item of due) {
@@ -213,6 +245,7 @@ export async function runDueEmails({ dryRun = false, today = istToday(), origin 
         stageKey: item.stageKey,
         dueDate: item.dueDate,
         overdue: item.overdue,
+        lateAdd: !!item.lateAdd,
       };
 
       if (dryRun) {
