@@ -477,7 +477,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className={`min-h-screen flex flex-col font-['Plus_Jakarta_Sans',sans-serif] ${activeView === 'candidate' ? 'candidate-theme bg-[#f3f6fd] text-slate-900' : 'bg-slate-50 text-slate-900'}`}>
       
       {/* Top Header */}
       {(activeView === 'candidate' || isHRAuthenticated) && (
