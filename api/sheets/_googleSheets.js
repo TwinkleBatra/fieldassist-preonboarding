@@ -263,15 +263,26 @@ export function buildRow(headers, candidate) {
   });
 }
 
-/** Row index (1-based) of the candidate already in the sheet, or 0. */
+/**
+ * Row index (1-based) of the candidate already in the sheet, or 0.
+ * Matches on the candidate id column when the sheet has one, and on the email address
+ * otherwise, so a repeat save updates its row instead of adding a duplicate.
+ */
 export async function findExistingRow(spreadsheetId, tabTitle, headers, candidate) {
-  const idColumn = mapHeaders(headers).columns.findIndex((column) => column.field === 'candidateId');
-  if (idColumn < 0) return 0;
-  const rows = await getValues(spreadsheetId, `${tabTitle}!A2:ZZ`);
-  const wanted = String(candidate.accessCode || candidate.id || '').trim().toLowerCase();
+  const columns = mapHeaders(headers).columns;
+  const idColumn = columns.findIndex((column) => column.field === 'candidateId');
+  const emailColumn = columns.findIndex((column) => column.field === 'email');
+  const column = idColumn >= 0 ? idColumn : emailColumn;
+  if (column < 0) return 0;
+
+  const wanted = idColumn >= 0
+    ? String(candidate.accessCode || candidate.id || '').trim().toLowerCase()
+    : String(candidate.email || candidate.formData?.personalEmail || candidate.formData?.email || '').trim().toLowerCase();
   if (!wanted) return 0;
+
+  const rows = await getValues(spreadsheetId, `${tabTitle}!A2:ZZ`);
   for (let index = 0; index < rows.length; index += 1) {
-    const cell = String(rows[index][idColumn] || '').trim().toLowerCase();
+    const cell = String(rows[index][column] || '').trim().toLowerCase();
     if (cell && cell === wanted) return index + 2;
   }
   return 0;
