@@ -892,6 +892,7 @@ export const addCandidate = async (newCandidateData: Omit<Candidate, 'id' | 'for
   const fullCandidate: Candidate = {
     ...newCandidateData,
     id,
+    createdAt: new Date().toISOString(),
     accessCode,
     workMode,
     locationId: isRemote ? undefined : (loc?.id || newCandidateData.locationId),
