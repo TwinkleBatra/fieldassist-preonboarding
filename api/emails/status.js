@@ -30,6 +30,66 @@ export default async function handler(req, res) {
     return;
   }
 
+  if (isCronCall(req) && String(req.query?.diag || '') === 'seedTest') {
+    // Creates one clearly labelled test joiner so the candidate side can be tried.
+    // No email address, so the countdown run never mails anybody about it.
+    try {
+      const { getAdminDb } = await import('../auth/_firebaseAdmin.js');
+      const db = await getAdminDb();
+      if (!db) return res.status(500).json({ status: 'error', error: 'Firestore admin is not configured' });
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'FA-';
+      for (let i = 0; i < 8; i += 1) code += alphabet[Math.floor(Math.random() * alphabet.length)];
+      const now = new Date();
+      const joining = new Date(now.getTime() + 4 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+      const id = `test-${Date.now()}`;
+      const candidate = {
+        id,
+        accessCode: code,
+        name: 'Test Joiner (delete me)',
+        email: '',
+        phone: '',
+        role: 'Test Role',
+        department: 'People & Culture',
+        joiningDate: joining,
+        reportingTime: '11:00 AM',
+        workMode: 'On-site',
+        locationId: 'loc-gurgaon',
+        officeCity: 'Gurgaon',
+        officeCountry: 'India',
+        region: 'India',
+        status: 'Form Pending',
+        formStatus: 'Not Started',
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+        isTestRecord: true,
+        formData: {
+          fullName: 'Test Joiner (delete me)',
+          isSubmitted: false,
+          completionPercentage: 0,
+        },
+        documents: [],
+        milestones: [],
+      };
+      await db.collection('candidates').doc(id).set(candidate, { merge: true });
+      const readBack = await db.collection('candidates').doc(id).get();
+      const origin = req.headers['x-forwarded-host']
+        ? `${req.headers['x-forwarded-proto'] || 'https'}://${req.headers['x-forwarded-host']}`
+        : 'https://fieldassist-preonboarding-field-assist-hr.vercel.app';
+      return res.status(200).json({
+        status: 'ok',
+        mode: 'seed-test',
+        id,
+        accessCode: code,
+        joiningDate: joining,
+        portalUrl: `${origin}/?code=${encodeURIComponent(code)}`,
+        readBackFromFirestore: readBack.exists,
+      });
+    } catch (err) {
+      return res.status(500).json({ status: 'error', mode: 'seed-test', error: err?.message || 'could not create the test joiner' });
+    }
+  }
+
   if (isCronCall(req) && String(req.query?.diag || '') === 'sa') {
     // The service account's own address, which is what a sheet must be shared with.
     try {
