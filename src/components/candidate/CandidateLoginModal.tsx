@@ -53,7 +53,12 @@ export const CandidateLoginModal: React.FC<CandidateLoginModalProps> = ({
       }
 
       if (check.status === 'ok') {
-        const candidateDoc = await fetchCandidateById(check.session.candidateId);
+        // The server that verified the code also returns the profile, so the browser
+        // never needs a direct Firestore read (the rules refuse one anyway).
+        let candidateDoc = check.candidate || null;
+        if (!candidateDoc) {
+          candidateDoc = await fetchCandidateById(check.session.candidateId).catch(() => null);
+        }
         if (candidateDoc) {
           await saveCandidate(candidateDoc, true).catch(() => {});
           onLogin(candidateDoc);
