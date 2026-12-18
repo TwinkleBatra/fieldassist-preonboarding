@@ -7,6 +7,7 @@ import { OnboardingStatusTracker } from './components/candidate/OnboardingStatus
 import { CandidateFAQ } from './components/candidate/CandidateFAQ';
 import { ContactHRModal } from './components/candidate/ContactHRModal';
 import { CandidateLoginModal } from './components/candidate/CandidateLoginModal';
+import { FormReminderModal } from './components/candidate/FormReminderModal';
 import { HRDashboard } from './components/hr/HRDashboard';
 import { CandidateDetailModal } from './components/hr/CandidateDetailModal';
 import { AddCandidateModal } from './components/hr/AddCandidateModal';
@@ -81,6 +82,7 @@ export default function App() {
 
   // Modals
   const [isCandidateLoginModalOpen, setIsCandidateLoginModalOpen] = useState(false);
+  const [isFormReminderOpen, setIsFormReminderOpen] = useState(false);
   const [isHRAuthModalOpen, setIsHRAuthModalOpen] = useState(false);
   const [isContactHROpen, setIsContactHROpen] = useState(false);
   const [isAddCandidateOpen, setIsAddCandidateOpen] = useState(false);
@@ -200,6 +202,26 @@ export default function App() {
   }, []);
 
   const activeCandidate = candidates.find(c => c.id === activeCandidateId) || null;
+
+  // One nudge per visit, and only while the form is unfinished.
+  useEffect(() => {
+    if (!isCandidateLoggedIn || !activeCandidate) return;
+    const fd = activeCandidate.formData || {};
+    const status = (activeCandidate.formStatus || '').toLowerCase();
+    const done = fd.isSubmitted === true || status === 'submitted' || status === 'verified' || (fd.completionPercentage ?? 0) >= 100;
+    if (done) {
+      setIsFormReminderOpen(false);
+      return;
+    }
+    const key = `fa_form_nudge_${activeCandidate.id}`;
+    try {
+      if (sessionStorage.getItem(key) === '1') return;
+      sessionStorage.setItem(key, '1');
+    } catch {
+      /* storage unavailable: the popup still shows once per mount */
+    }
+    setIsFormReminderOpen(true);
+  }, [isCandidateLoggedIn, activeCandidate?.id, activeCandidate?.formStatus, activeCandidate?.formData?.completionPercentage]);
 
   const handleSelectCandidate = (id: string) => {
     setActiveCandidateIdState(id);
@@ -679,6 +701,18 @@ export default function App() {
         candidates={candidates}
         initialCode={unmatchedUrlCode}
       />
+
+      {isFormReminderOpen && activeCandidate && (
+        <FormReminderModal
+          candidate={activeCandidate}
+          onOpenForm={() => {
+            setIsFormReminderOpen(false);
+            handleNavigateToSection('pre-onboarding-form');
+            setActiveView('candidate');
+          }}
+          onDismiss={() => setIsFormReminderOpen(false)}
+        />
+      )}
 
       {/* Admin login is its own page: shown on /admin, and only until the session is valid */}
       <HRAuthModal
