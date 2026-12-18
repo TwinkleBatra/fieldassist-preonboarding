@@ -1,4 +1,5 @@
 import { runDueEmails, istToday } from './_dueEmails.js';
+import { createHrToken, getAdminDb } from '../auth/_firebaseAdmin.js';
 
 /**
  * The daily countdown run is served from this existing route so the project stays at
@@ -27,6 +28,25 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
+  }
+
+  if (isCronCall(req) && String(req.query?.diag || '') === 'token') {
+    // Proves the service account can still mint Firebase tokens and open Firestore,
+    // which is what gives the browser a real identity. No secret is returned.
+    try {
+      const token = await createHrToken('diag@fieldassist.com');
+      const db = await getAdminDb();
+      const probe = db ? await db.collection('candidates').limit(1).get() : null;
+      return res.status(200).json({
+        status: 'ok',
+        mode: 'diag',
+        canMintToken: Boolean(token),
+        canReadFirestore: Boolean(probe),
+        candidateDocsVisible: probe ? probe.size : null,
+      });
+    } catch (err) {
+      return res.status(500).json({ status: 'error', mode: 'diag', error: err?.message || 'diag failed' });
+    }
   }
 
   if (isCronCall(req)) {
