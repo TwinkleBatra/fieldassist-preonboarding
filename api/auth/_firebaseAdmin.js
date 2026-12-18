@@ -60,7 +60,9 @@ export async function createCandidateToken(candidateId, email) {
 export async function getAdminDb() {
   const credentials = serviceAccount();
   if (!credentials) return null;
-  const admin = await import('firebase-admin');
+  // firebase-admin is CommonJS, so the API hangs off the default export here.
+  const mod = await import('firebase-admin');
+  const admin = mod && mod.credential ? mod : (mod.default || mod);
   if (!cachedApp) {
     cachedApp = admin.apps && admin.apps.length
       ? admin.app()
@@ -69,6 +71,7 @@ export async function getAdminDb() {
           projectId: process.env.FIREBASE_PROJECT_ID || credentials.project_id
         });
   }
-  const { getFirestore } = await import('firebase-admin/firestore');
+  const firestoreMod = await import('firebase-admin/firestore');
+  const getFirestore = firestoreMod.getFirestore || (firestoreMod.default && firestoreMod.default.getFirestore);
   return getFirestore(cachedApp);
 }
