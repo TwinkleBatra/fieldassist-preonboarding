@@ -1,51 +1,63 @@
-import nodemailer from 'nodemailer';
+import { createTransporter, smtpSettings } from './_emailHelper.js';
 
+/**
+ * GET /api/emails/verify-smtp
+ *
+ * Opens a real connection to the configured SMTP server and reports exactly what it
+ * tried: host, port, whether TLS is implicit or STARTTLS, and the server's own answer.
+ * ?host= and ?port= test a candidate setting without changing the environment.
+ * No credential is ever returned.
+ */
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
 
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
   }
 
-  const user = (process.env.SMTP_USER || '').trim();
-  const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
-  const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
-  const port = Number(process.env.SMTP_PORT) || (host.includes('gmail') ? 465 : 587);
-  const secure = port === 465;
+  const overrides = {};
+  if (req.query?.host) overrides.host = String(req.query.host);
+  if (req.query?.port) overrides.port = Number(req.query.port);
 
-  if (!user || !pass) {
+  const settings = smtpSettings(overrides);
+  const transport = {
+    host: settings.host,
+    port: settings.port,
+    tls: settings.secure ? 'implicit TLS from the first byte (secure: true)' : 'STARTTLS required (secure: false, requireTLS: true)',
+    user: settings.user,
+    hasPassword: Boolean(settings.pass),
+  };
+
+  if (!settings.user || !settings.pass) {
     return res.status(200).json({
       success: false,
-      message: 'SMTP credentials not found. Please set SMTP_USER and SMTP_PASS environment variables.'
+      transport,
+      message: 'SMTP_USER and SMTP_PASS are not both set in the environment, so no connection was attempted.',
     });
   }
 
   try {
-    const transporter = nodemailer.createTransporter({
-      host,
-      port,
-      secure,
-      auth: { user, pass },
-      tls: { rejectUnauthorized: false }
-    });
-
+    const transporter = createTransporter(overrides);
     await transporter.verify();
     return res.status(200).json({
       success: true,
-      message: `SMTP connection to ${host} verified successfully.`
+      transport,
+      message: `Connected to ${settings.host}:${settings.port} and authenticated as ${settings.user}.`,
     });
   } catch (err) {
-    console.error('Vercel SMTP verification error:', err);
     return res.status(200).json({
       success: false,
-      message: err.message || 'Failed to verify SMTP credentials'
+      transport,
+      code: err?.code || null,
+      responseCode: err?.responseCode || null,
+      message: err?.message || 'SMTP verification failed',
+      hint: /535|5\.7\.(139|57)|Authentication unsuccessful|Basic authentication/i.test(String(err?.message || '') + String(err?.response || ''))
+        ? 'Microsoft refused the login. With MFA or Security Defaults on the mailbox, SMTP AUTH with a plain password is rejected: it needs an app password on a tenant that still allows them, or OAuth2/Graph instead of SMTP.'
+        : /ETIMEDOUT|ECONNECTION|ESOCKET/i.test(String(err?.code || ''))
+          ? 'Could not reach the server on that port. Microsoft 365 uses 587 with STARTTLS; port 25 is usually blocked.'
+          : undefined,
     });
   }
 }
