@@ -208,6 +208,12 @@ export default function App() {
   // The login modal already had the server check this candidate's code and, when it can,
   // opened a Firebase session scoped to that one candidate id.
   const handleCandidateLogin = (candidate: Candidate) => {
+    // The profile the server returned may not be in this browser's list yet (a fresh
+    // device, or a joiner created elsewhere), so add it before opening the portal.
+    setCandidates(prev => {
+      const exists = prev.some(c => c.id === candidate.id);
+      return exists ? prev.map(c => (c.id === candidate.id ? candidate : c)) : [...prev, candidate];
+    });
     setActiveCandidateIdState(candidate.id);
     setActiveCandidateId(candidate.id);
     setIsCandidateLoggedIn(true);
@@ -490,6 +496,21 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         
         {/* CANDIDATE PORTAL EXPERIENCE */}
+        {activeView === 'candidate' && !activeCandidate && isCandidateLoggedIn && (
+          <div className="flex-1 flex items-center justify-center px-4 py-16">
+            <div className="max-w-md text-center bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
+              <p className="text-base font-bold text-slate-900">Your profile could not be opened.</p>
+              <p className="text-sm text-slate-600 mt-2">Your code was accepted, but the profile did not load on this device. Try again, and if it repeats, write to HR.</p>
+              <button
+                onClick={handleCandidateLogout}
+                className="mt-5 px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition cursor-pointer"
+              >
+                Try again
+              </button>
+            </div>
+          </div>
+        )}
+
         {activeView === 'candidate' && activeCandidate && (() => {
           const accessInfo = getCandidateAccessInfo(activeCandidate.joiningDate);
 
