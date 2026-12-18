@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     // No Apps Script, no CORS, and a failure is returned as a failure.
     const token = await getAccessToken().catch(() => null);
     if (token) {
-      const spreadsheetId = (body.spreadsheetId || process.env.GOOGLE_SPREADSHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q').trim();
+      const spreadsheetId = (body.spreadsheetId || process.env.GOOGLE_SHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q').trim();
       const candidates = body.candidates || (body.candidate ? [body.candidate] : []);
 
       if (body.action === 'ping') {
