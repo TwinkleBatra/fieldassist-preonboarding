@@ -40,7 +40,9 @@ import {
   deleteLocation,
   syncCandidatesWithFirestore,
   updateCandidateSchedule,
-  regenerateAccessCode
+  regenerateAccessCode,
+  ensureLatestSchedule,
+  enrichCandidateWithLocation
 } from './services/candidateStorage';
 import { dispatchCandidateEmail } from './services/emailDispatcherService';
 import { Candidate, CandidateFormData, FAQItem, OnboardingStatus, RequiredDocument, JoiningLocation, FirstDayScheduleItem } from './types';
@@ -209,13 +211,16 @@ export default function App() {
   // opened a Firebase session scoped to that one candidate id.
   const handleCandidateLogin = (candidate: Candidate) => {
     // The profile the server returned may not be in this browser's list yet (a fresh
-    // device, or a joiner created elsewhere), so add it before opening the portal.
+    // device, or a joiner created elsewhere), so fill in the location facts and the
+    // first-day schedule before opening the portal.
+    const withLocation = enrichCandidateWithLocation(candidate, locations);
+    const prepared = ensureLatestSchedule(withLocation).candidate;
     setCandidates(prev => {
-      const exists = prev.some(c => c.id === candidate.id);
-      return exists ? prev.map(c => (c.id === candidate.id ? candidate : c)) : [...prev, candidate];
+      const exists = prev.some(c => c.id === prepared.id);
+      return exists ? prev.map(c => (c.id === prepared.id ? prepared : c)) : [...prev, prepared];
     });
-    setActiveCandidateIdState(candidate.id);
-    setActiveCandidateId(candidate.id);
+    setActiveCandidateIdState(prepared.id);
+    setActiveCandidateId(prepared.id);
     setIsCandidateLoggedIn(true);
     setIsCandidateLoginModalOpen(false);
     setActiveView('candidate');
