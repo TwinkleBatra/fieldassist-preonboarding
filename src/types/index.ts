@@ -43,6 +43,9 @@ export interface CandidateFormData {
   currentAddress: string;
   permanentAddress: string;
   linkedinUrl?: string;
+  /** Open-text answers the master sheet has columns for. */
+  hobbyCommunity?: string;
+  passionTopic?: string;
   tshirtSize: 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | string;
   maritalStatus?: 'Single' | 'Married' | 'Divorced / Separated' | 'Widowed' | string;
   spouseName?: string;
