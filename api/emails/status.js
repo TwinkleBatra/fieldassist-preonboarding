@@ -30,6 +30,23 @@ export default async function handler(req, res) {
     return;
   }
 
+  if (isCronCall(req) && String(req.query?.diag || '') === 'sa') {
+    // The service account's own address, which is what a sheet must be shared with.
+    try {
+      const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+      if (!raw) return res.status(200).json({ status: 'ok', mode: 'diag-sa', clientEmail: null, reason: 'FIREBASE_SERVICE_ACCOUNT_JSON is not set' });
+      const parsed = JSON.parse(raw);
+      return res.status(200).json({
+        status: 'ok',
+        mode: 'diag-sa',
+        clientEmail: parsed.client_email || null,
+        projectId: parsed.project_id || null,
+      });
+    } catch (err) {
+      return res.status(500).json({ status: 'error', mode: 'diag-sa', error: err?.message || 'could not read the service account' });
+    }
+  }
+
   if (isCronCall(req) && String(req.query?.diag || '') === 'token') {
     // Proves the service account can still mint Firebase tokens and open Firestore,
     // which is what gives the browser a real identity. No secret is returned.
