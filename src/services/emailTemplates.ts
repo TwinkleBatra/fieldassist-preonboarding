@@ -142,7 +142,7 @@ ${OFFICIAL_FOOTER_TEXT}`;
   },
   welcome_7d: {
     key: 'welcome_7d',
-    daysBeforeJoining: 7,
+    daysBeforeJoining: 10,
     stageName: '7 Days Before – The Story You\'re Joining',
     subject: "7 days to go, {{Name}}! Here's the story you're joining",
     getFirstName: extractFirstName,
@@ -159,7 +159,7 @@ ${OFFICIAL_FOOTER_TEXT}`;
 
   culture_5d: {
     key: 'culture_5d',
-    daysBeforeJoining: 5,
+    daysBeforeJoining: 7,
     stageName: '5 Days Before – Everyone Gets to Build',
     subject: '5 days to go, {{Name}}! At FieldAssist, everyone gets to build',
     getFirstName: extractFirstName,
@@ -176,7 +176,7 @@ ${OFFICIAL_FOOTER_TEXT}`;
 
   comm_3d: {
     key: 'comm_3d',
-    daysBeforeJoining: 3,
+    daysBeforeJoining: 5,
     stageName: '3 Days Before – World Stage & NDTV Profit',
     subject: '3 day to go, {{Name}}! FieldAssist on the world stage and on NDTV Profit',
     getFirstName: extractFirstName,
