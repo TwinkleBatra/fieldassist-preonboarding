@@ -22,6 +22,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { Candidate, EmailTemplateDoc, LinksSettingsDoc } from '../types';
 import { DOCUMENT_UPLOADS_ENABLED } from '../config/features';
+import { reportPersistenceFailure, reportPersistenceOk } from '../services/persistenceStatus';
 
 // Initialize Firebase App
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -103,7 +104,10 @@ export async function saveCandidateToFirestore(candidate: Candidate): Promise<vo
       updatedAt: new Date().toISOString()
     });
     await setDoc(candidateRef, sanitizedCandidate, { merge: true });
-  } catch (err) {
+    reportPersistenceOk();
+  } catch (err: any) {
+    // Never let a cloud write fail quietly: the dashboard shows this until a write lands.
+    reportPersistenceFailure(err?.message || 'Firestore rejected the write');
     console.error('Error saving candidate to Firestore:', err);
     throw err;
   }
@@ -279,4 +283,3 @@ export async function saveEmailTemplateToFirestore(stageKey: string, template: E
     throw err;
   }
 }
-
