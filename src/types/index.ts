@@ -186,6 +186,8 @@ export interface CandidateEmailAutomation {
 }
 
 export interface Candidate {
+  /** When the candidate was created, ISO. Used to skip countdown emails that were already past. */
+  createdAt?: string;
   id: string;
   name: string;
   email: string;
