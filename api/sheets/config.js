@@ -1,4 +1,4 @@
-import { getSpreadsheetMeta, getValues, mapHeaders, serviceAccountEmail } from './_googleSheets.js';
+import { getSpreadsheetMeta, getValues, mapHeaders, serviceAccountEmail, findExistingRow } from './_googleSheets.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -18,6 +18,31 @@ export default async function handler(req, res) {
   // them, so the mapping can be checked before anything is written.
   const secret = (process.env.CRON_SECRET || '').trim();
   const authorised = secret && (String(req.headers.authorization || '') === `Bearer ${secret}` || String(req.headers['x-cron-secret'] || '') === secret);
+  if (String(req.query?.diag || '') === 'row') {
+    if (!authorised) return res.status(401).json({ status: 'error', error: 'Not authorised' });
+    try {
+      const spreadsheetId = String(req.query?.id || process.env.GOOGLE_SHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q');
+      const meta = await getSpreadsheetMeta(spreadsheetId);
+      const tab = String(req.query?.tab || '') || (meta.sheets || [])[0]?.properties?.title;
+      const headers = ((await getValues(spreadsheetId, `${tab}!A1:BZ1`))[0] || []).filter(h => String(h || '').trim() !== '');
+      const key = String(req.query?.key || '');
+      const rowNumber = await findExistingRow(spreadsheetId, tab, headers, { accessCode: key, id: key, email: key });
+      const row = rowNumber > 0 ? (await getValues(spreadsheetId, `${tab}!A${rowNumber}:BZ${rowNumber}`))[0] || [] : [];
+      const filled = headers.map((header, i) => ({ header: String(header).trim(), value: row[i] === undefined ? '' : String(row[i]) }));
+      return res.status(200).json({
+        status: 'ok',
+        tab,
+        rowNumber,
+        headerCount: headers.length,
+        filledCount: filled.filter(f => f.value !== '').length,
+        empty: filled.filter(f => f.value === '').map(f => f.header),
+        cells: filled,
+      });
+    } catch (err) {
+      return res.status(500).json({ status: 'error', error: err?.message || 'could not read the row' });
+    }
+  }
+
   if (String(req.query?.diag || '') === 'headers') {
     if (!authorised) return res.status(401).json({ status: 'error', error: 'Not authorised' });
     try {
