@@ -7,13 +7,15 @@
  * back to Firestore so a second run can never send the same stage twice.
  *
  * Rules, all in IST (Asia/Kolkata):
- *   - 7 days before joining, 5 days before, 3 days before.
+ *   - 10 days before joining, 7 days before, 5 days before.
  *   - The details email (day1_1d) goes on the last working day before joining, so a
  *     Monday joining gets it on Friday.
  *   - The countdown emails stay exactly on their day, weekend or not. Only the details
  *     email moves off a weekend, to the last working day before joining.
  *   - A stage missed because the server was down is caught up once on the next run.
- *   - A form reminder goes at 6, 4 and 2 days before joining, never on a day that
+ *   - A candidate added after the 5-day date has passed gets no countdown at all; only
+ *     the details email, 30 minutes after creation, on any day including a weekend.
+ *   - A form reminder goes at 8, 6 and 3 days before joining, never on a day that
  *     already carries another email, only while the form is incomplete, never twice in
  *     a day, and it stops by itself the moment the form is complete.
  *   - Nothing is sent after the joining date, and the details email is not sent on the
@@ -25,7 +27,8 @@ import { sendEmail } from './_emailHelper.js';
 
 const IST_OFFSET_MINUTES = 330;
 const STAGE_ORDER = ['welcome_7d', 'culture_5d', 'comm_3d', 'day1_1d'];
-const DAYS_BEFORE = { welcome_7d: 7, culture_5d: 5, comm_3d: 3 };
+// Stage identifiers kept from the original five-stage naming; the offsets are 10/7/5.
+const DAYS_BEFORE = { welcome_7d: 10, culture_5d: 7, comm_3d: 5 };
 const CLAIM_TTL_MINUTES = 60;
 
 /** Today's date in IST as YYYY-MM-DD. */
@@ -89,12 +92,12 @@ export function dueDateFor(stageKey, joiningDate) {
 }
 
 /**
- * The days the form reminder may fire: 6, 4 and 2 days before joining. They sit between
+ * The days the form reminder may fire: 8, 6 and 3 days before joining. They sit between
  * the countdown emails so a candidate never gets two emails on the same morning.
  */
 export function reminderDatesFor(joiningDate) {
   if (!joiningDate) return [];
-  const dates = [addDays(joiningDate, -6), addDays(joiningDate, -4), addDays(joiningDate, -2)];
+  const dates = [addDays(joiningDate, -8), addDays(joiningDate, -6), addDays(joiningDate, -3)];
   return Array.from(new Set(dates)).sort();
 }
 
@@ -129,30 +132,32 @@ export function dueStagesFor(candidate, today = istToday(), now = new Date().toI
   if (joiningDate < today) return [];
 
   const due = [];
+  const threeDayDate = dueDateFor('comm_3d', joiningDate);
+  const lateAdd = wasAddedAfter(candidate, threeDayDate);
+
   for (const stageKey of STAGE_ORDER) {
     const dueDate = dueDateFor(stageKey, joiningDate);
     if (!dueDate) continue;
-    if (dueDate > today) continue;
     if (stageKey === 'day1_1d' && joiningDate === today) continue;
 
     const log = candidate.emailAutomation?.stages?.[stageKey];
     if (log?.status === 'Sent') continue;
 
-    // A late add is a candidate created after the 3-day date had already passed:
-    // the countdowns never go out, and only the details email applies.
-    const lateAdd = wasAddedAfter(candidate, dueDateFor('comm_3d', joiningDate) || dueDate);
-
-    if (stageKey !== 'day1_1d' && wasAddedAfter(candidate, dueDate)) continue;
-
-    // Late add: the details email goes a short while after creation, not on its date.
+    // A late add (created after the last countdown date) gets only the details email,
+    // and it goes a short while after creation rather than waiting for its calendar
+    // date, so a candidate added on a Saturday still hears from us that day.
     if (stageKey === 'day1_1d' && lateAdd) {
       const createdAt = new Date(candidate.createdAt || '').getTime();
       if (!Number.isFinite(createdAt)) continue;
-      const readyAt = createdAt + LATE_ADD_DELAY_MINUTES * 60000;
-      if (new Date(now).getTime() < readyAt) continue;
+      if (new Date(now).getTime() < createdAt + LATE_ADD_DELAY_MINUTES * 60000) continue;
       due.push({ stageKey, dueDate, overdue: true, lateAdd: true });
       continue;
     }
+
+    if (dueDate > today) continue;
+
+    // A countdown whose date had already passed when the candidate was added never runs.
+    if (stageKey !== 'day1_1d' && wasAddedAfter(candidate, dueDate)) continue;
 
     due.push({ stageKey, dueDate, overdue: dueDate < today });
   }
