@@ -60,14 +60,16 @@ export async function createCandidateToken(candidateId, email) {
 export async function getAdminDb() {
   const credentials = serviceAccount();
   if (!credentials) return null;
-  // firebase-admin is CommonJS, so the API hangs off the default export here.
+  // firebase-admin is CommonJS: the callable API sits on the namespace (cert,
+  // initializeApp, getApps) and also on its default export, depending on the runtime.
   const mod = await import('firebase-admin');
-  const admin = mod && mod.credential ? mod : (mod.default || mod);
+  const admin = mod && typeof mod.cert === 'function' ? mod : (mod.default || mod);
   if (!cachedApp) {
-    cachedApp = admin.apps && admin.apps.length
-      ? admin.app()
+    const existing = typeof admin.getApps === 'function' ? admin.getApps() : (admin.apps || []);
+    cachedApp = existing && existing.length
+      ? existing[0]
       : admin.initializeApp({
-          credential: admin.credential.cert(credentials),
+          credential: admin.cert(credentials),
           projectId: process.env.FIREBASE_PROJECT_ID || credentials.project_id
         });
   }
