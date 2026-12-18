@@ -23,20 +23,39 @@ function serviceAccount() {
   }
 }
 
-async function getAuthInstance() {
+/**
+ * firebase-admin ships CommonJS: depending on the runtime the API is on the module
+ * namespace (cert, initializeApp, getApps) or on its default export. Normalise once so
+ * every caller gets the same object, and initialise the app exactly once.
+ */
+async function adminSdk() {
+  const mod = await import('firebase-admin');
+  const admin = mod && typeof mod.cert === 'function' ? mod : (mod.default || mod);
+  const firestoreMod = await import('firebase-admin/firestore');
+  const getFirestore = firestoreMod.getFirestore || (firestoreMod.default && firestoreMod.default.getFirestore);
+  return { admin, getFirestore };
+}
+
+async function ensureApp() {
   const credentials = serviceAccount();
   if (!credentials) return null;
-
-  const admin = await import('firebase-admin');
+  const { admin } = await adminSdk();
   if (!cachedApp) {
-    cachedApp = admin.apps && admin.apps.length
-      ? admin.app()
+    const existing = typeof admin.getApps === 'function' ? admin.getApps() : (admin.apps || []);
+    cachedApp = existing && existing.length
+      ? existing[0]
       : admin.initializeApp({
-          credential: admin.credential.cert(credentials),
+          credential: admin.cert(credentials),
           projectId: process.env.FIREBASE_PROJECT_ID || credentials.project_id
         });
   }
-  return admin.auth(cachedApp);
+  return { admin, app: cachedApp };
+}
+
+async function getAuthInstance() {
+  const ready = await ensureApp();
+  if (!ready) return null;
+  return ready.admin.auth(ready.app);
 }
 
 /** HR: uid is the email address, which is also what the rules look up in hrAdmins. */
@@ -58,22 +77,8 @@ export async function createCandidateToken(candidateId, email) {
  * (the due-email run). Returns null when the service account is missing.
  */
 export async function getAdminDb() {
-  const credentials = serviceAccount();
-  if (!credentials) return null;
-  // firebase-admin is CommonJS: the callable API sits on the namespace (cert,
-  // initializeApp, getApps) and also on its default export, depending on the runtime.
-  const mod = await import('firebase-admin');
-  const admin = mod && typeof mod.cert === 'function' ? mod : (mod.default || mod);
-  if (!cachedApp) {
-    const existing = typeof admin.getApps === 'function' ? admin.getApps() : (admin.apps || []);
-    cachedApp = existing && existing.length
-      ? existing[0]
-      : admin.initializeApp({
-          credential: admin.cert(credentials),
-          projectId: process.env.FIREBASE_PROJECT_ID || credentials.project_id
-        });
-  }
-  const firestoreMod = await import('firebase-admin/firestore');
-  const getFirestore = firestoreMod.getFirestore || (firestoreMod.default && firestoreMod.default.getFirestore);
-  return getFirestore(cachedApp);
+  const ready = await ensureApp();
+  if (!ready) return null;
+  const { getFirestore } = await adminSdk();
+  return getFirestore(ready.app);
 }
