@@ -600,14 +600,14 @@ export default function App() {
                         id={tab.elementId}
                         type="button"
                         onClick={() => setCandidateTab(tab.id)}
-                        className={`flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer select-none outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 ${
+                        className={`flex-1 min-w-[112px] py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer select-none whitespace-nowrap outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 ${
                           isActive
                             ? 'bg-purple-700 text-white shadow-xs'
                             : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                         }`}
                       >
                         <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}`} />
-                        <span className="select-none">{tab.label}</span>
+                        <span className="select-none whitespace-nowrap">{tab.label}</span>
                         {tab.hasBadge && (
                           <span
                             className={`w-2 h-2 rounded-full shrink-0 ${
