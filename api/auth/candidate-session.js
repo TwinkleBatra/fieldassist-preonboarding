@@ -11,7 +11,7 @@
  */
 
 import { parseBody, sessionConfigured, createSessionToken, tooManyAttempts, clientKey } from './_hrAuth.js';
-import { createCandidateToken } from './_firebaseAdmin.js';
+import { createCandidateToken, getAdminDb } from './_firebaseAdmin.js';
 
 const DEFAULT_FIRESTORE_DATABASE = '(default)';
 
@@ -88,12 +88,27 @@ async function findCandidateByAccessCode(code) {
 
   const id = (doc.name || '').split('/').pop();
   const fields = doc.fields || {};
+
+  // The verified profile itself comes back with the session, so the browser never has to
+  // read the candidate document directly (which the security rules refuse anyway).
+  let profile = null;
+  try {
+    const db = await getAdminDb();
+    if (db) {
+      const snapshot = await db.collection('candidates').doc(id).get();
+      if (snapshot.exists) profile = { id, ...snapshot.data() };
+    }
+  } catch (err) {
+    console.warn('Could not read the candidate profile for the session:', err?.message || err);
+  }
+
   return {
     configured: true,
     candidate: {
       id,
       email: fields.email?.stringValue || '',
-      accessCode: fields.accessCode?.stringValue || code
+      accessCode: fields.accessCode?.stringValue || code,
+      profile
     }
   };
 }
@@ -144,6 +159,8 @@ export default async function handler(req, res) {
       candidateId: result.candidate.id
     });
 
+    const profile = result.candidate.profile || null;
+
     const firebaseToken = await createCandidateToken(
       result.candidate.id,
       result.candidate.email
@@ -155,7 +172,8 @@ export default async function handler(req, res) {
       candidateId: result.candidate.id,
       token: session.token,
       expiresAt: session.expiresAt,
-      firebaseToken
+      firebaseToken,
+      candidate: profile
     });
   } catch (err) {
     console.error('[hr-auth] candidate-session error:', err && err.message ? err.message : err);
