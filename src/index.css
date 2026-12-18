@@ -50,6 +50,10 @@
 
 /* No purple, no dark bands. Strong purples become the blue; tints become the
    light blue panel the emails use. */
+.candidate-theme [class*="bg-white/10"],
+.candidate-theme [class*="bg-white/5"] {
+  background-color: var(--fa-panel) !important;
+}
 .candidate-theme [class*="bg-purple-50"],
 .candidate-theme [class*="bg-purple-100"],
 .candidate-theme [class*="bg-purple-200"],
@@ -59,19 +63,19 @@
 .candidate-theme [class*="bg-violet-100"] {
   background-color: var(--fa-panel) !important;
 }
-.candidate-theme [class*="bg-purple-4"],
-.candidate-theme [class*="bg-purple-5"],
-.candidate-theme [class*="bg-purple-6"],
+.candidate-theme [class*="bg-purple-4"]:not([class*="/"]),
+.candidate-theme [class*="bg-purple-5"]:not([class*="/"]),
+.candidate-theme [class*="bg-purple-6"]:not([class*="/"]),
 .candidate-theme [class*="bg-purple-7"],
 .candidate-theme [class*="bg-purple-8"],
 .candidate-theme [class*="bg-purple-9"],
-.candidate-theme [class*="bg-indigo-5"],
-.candidate-theme [class*="bg-indigo-6"],
+.candidate-theme [class*="bg-indigo-5"]:not([class*="/"]),
+.candidate-theme [class*="bg-indigo-6"]:not([class*="/"]),
 .candidate-theme [class*="bg-indigo-7"],
 .candidate-theme [class*="bg-indigo-8"],
 .candidate-theme [class*="bg-indigo-9"],
-.candidate-theme [class*="bg-violet-5"],
-.candidate-theme [class*="bg-violet-6"],
+.candidate-theme [class*="bg-violet-5"]:not([class*="/"]),
+.candidate-theme [class*="bg-violet-6"]:not([class*="/"]),
 .candidate-theme [class*="bg-violet-7"],
 .candidate-theme [class*="bg-violet-8"],
 .candidate-theme [class*="bg-violet-9"] {
