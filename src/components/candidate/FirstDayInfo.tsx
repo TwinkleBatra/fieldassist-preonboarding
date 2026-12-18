@@ -79,9 +79,7 @@ export const FirstDayInfo: React.FC<FirstDayInfoProps> = ({ candidate, onOpenCon
               {candidate.timeZone && (
                 <p className="text-[11px] font-medium text-slate-600 mt-0.5">Time zone: {candidate.timeZone}</p>
               )}
-              <p className="text-xs text-slate-500 mt-2">
-                {isRemote ? 'Please join the virtual orientation call 5 minutes prior.' : 'Please arrive 10-15 minutes early for guest pass issuance.'}
-              </p>
+              
             </div>
           </div>
         </div>
@@ -307,16 +305,6 @@ export const FirstDayInfo: React.FC<FirstDayInfoProps> = ({ candidate, onOpenCon
           </div>
         </div>
         
-        <div className="bg-purple-50/80 border border-purple-200/80 rounded-xl p-3.5 text-xs text-purple-900 font-medium leading-relaxed flex items-start gap-2.5">
-          <CheckCircle2 className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
-          <span>
-            <strong>{DOCUMENT_UPLOADS_ENABLED ? 'No physical documents required!' : 'Keep your documents handy.'}</strong>{' '}
-            {DOCUMENT_UPLOADS_ENABLED
-              ? 'All required documents and details are collected online during the pre-onboarding process / through Keka.'
-              : 'Your details are collected in the online form. HR will collect your Aadhaar, PAN and photos directly.'}
-          </span>
-        </div>
-
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-2">
           <div className="bg-slate-50 hover:bg-purple-50/40 p-4 rounded-xl border border-slate-200/70 hover:border-purple-200 transition text-xs flex items-start gap-3 group">
             <span className="w-6 h-6 rounded-lg bg-purple-100 group-hover:bg-purple-700 text-purple-700 group-hover:text-white font-extrabold flex items-center justify-center shrink-0 text-xs border border-purple-200 group-hover:border-purple-700 transition">1</span>
