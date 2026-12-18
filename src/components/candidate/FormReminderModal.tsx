@@ -18,9 +18,9 @@ export const FormReminderModal: React.FC<FormReminderModalProps> = ({ candidate,
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c2a7a]/25">
-      <div className="w-full max-w-[420px] bg-white border border-[#e0e7f8] rounded-2xl shadow-lg overflow-hidden">
+      <div className="w-full max-w-[520px] bg-white border border-[#e0e7f8] rounded-2xl shadow-xl overflow-hidden">
         <div className="h-1 bg-[#3d4ee8]" />
-        <div className="px-6 pt-6 pb-5">
+        <div className="px-7 pt-7 pb-6">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-[3px] bg-[#3d4ee8]" />
@@ -36,24 +36,24 @@ export const FormReminderModal: React.FC<FormReminderModalProps> = ({ candidate,
             </button>
           </div>
 
-          <h2 className="mt-5 text-[21px] leading-snug font-semibold text-[#1c2a7a]">
+          <h2 className="mt-6 text-[26px] sm:text-[28px] leading-tight font-semibold text-[#1c2a7a]">
             Complete your pre-onboarding, {firstName}.
           </h2>
-          <p className="mt-2 text-[15px] leading-relaxed text-[#3d4453]">
+          <p className="mt-3 text-[16px] leading-relaxed text-[#3d4453]">
             A few details from you, about ten minutes, and your first day stays light. You are {completion}% done.
           </p>
 
           <button
             type="button"
             onClick={onOpenForm}
-            className="mt-6 w-full py-3.5 rounded-xl bg-[#3d4ee8] hover:bg-[#3241c9] text-white text-base font-semibold transition cursor-pointer"
+            className="mt-7 w-full py-4 rounded-xl bg-[#3d4ee8] hover:bg-[#3241c9] text-white text-[17px] font-semibold transition cursor-pointer"
           >
             Complete my form
           </button>
           <button
             type="button"
             onClick={onDismiss}
-            className="mt-3 w-full py-2 text-sm font-medium text-[#5f6b85] hover:text-[#1c2a7a] transition cursor-pointer"
+            className="mt-3 w-full py-2.5 text-[15px] font-medium text-[#5f6b85] hover:text-[#1c2a7a] transition cursor-pointer"
           >
             I will do it later
           </button>
