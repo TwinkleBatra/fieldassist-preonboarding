@@ -43,28 +43,32 @@ export default async function handler(req, res) {
       const now = new Date();
       const joining = new Date(now.getTime() + 4 * 24 * 3600 * 1000).toISOString().slice(0, 10);
       const id = `test-${Date.now()}`;
+      const remote = String(req.query?.mode || '') === 'remote';
       const candidate = {
         id,
         accessCode: code,
-        name: 'Test Joiner (delete me)',
+        name: remote ? 'Test Remote Joiner (delete me)' : 'Test Joiner (delete me)',
         email: '',
         phone: '',
         role: 'Test Role',
         department: 'People & Culture',
         joiningDate: joining,
         reportingTime: '11:00 AM',
-        workMode: 'On-site',
-        locationId: 'loc-gurgaon',
-        officeCity: 'Gurgaon',
+        workMode: remote ? 'Remote' : 'On-site',
+        locationId: remote ? undefined : 'loc-gurgaon',
+        officeCity: remote ? 'Bengaluru' : 'Gurgaon',
         officeCountry: 'India',
         region: 'India',
+        remoteCity: remote ? 'Bengaluru' : undefined,
+        remoteCountry: remote ? 'India' : undefined,
+        remoteTimeZone: remote ? 'IST (UTC+5:30)' : undefined,
         status: 'Form Pending',
         formStatus: 'Not Started',
         createdAt: now.toISOString(),
         updatedAt: now.toISOString(),
         isTestRecord: true,
         formData: {
-          fullName: 'Test Joiner (delete me)',
+          fullName: remote ? 'Test Remote Joiner (delete me)' : 'Test Joiner (delete me)',
           isSubmitted: false,
           completionPercentage: 0,
         },
