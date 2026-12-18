@@ -13,3 +13,138 @@
   animation: handPointNudge 1.1s ease-in-out infinite;
   display: inline-flex;
 }
+
+/* ---------------------------------------------------------------------------
+   Candidate experience: the quiet blue of the approved candidate emails.
+   Scoped to .candidate-theme so the HR dashboard keeps its own look.
+   Palette: page #f3f6fd, card #ffffff, border #e0e7f8, ink #1c2a7a,
+   body #3d4453, mute #5f6b85, blue #3d4ee8, panel #eef2fe.
+--------------------------------------------------------------------------- */
+
+.candidate-theme {
+  --fa-ink: #1c2a7a;
+  --fa-body: #3d4453;
+  --fa-mute: #5f6b85;
+  --fa-blue: #3d4ee8;
+  --fa-line: #e0e7f8;
+  --fa-panel: #eef2fe;
+  background-color: #f3f6fd;
+}
+
+/* Cards: white, thin blue-grey border, soft corners. */
+.candidate-theme .bg-white {
+  background-color: #ffffff;
+}
+.candidate-theme .rounded-2xl,
+.candidate-theme .rounded-3xl {
+  border-radius: 16px;
+}
+.candidate-theme .shadow-sm,
+.candidate-theme .shadow,
+.candidate-theme .shadow-md,
+.candidate-theme .shadow-lg,
+.candidate-theme .shadow-xl,
+.candidate-theme .shadow-2xl {
+  box-shadow: 0 1px 2px rgba(28, 42, 122, 0.04);
+}
+
+/* No purple, no dark bands. Strong purples become the blue; tints become the
+   light blue panel the emails use. */
+.candidate-theme [class*="bg-purple-50"],
+.candidate-theme [class*="bg-purple-100"],
+.candidate-theme [class*="bg-purple-200"],
+.candidate-theme [class*="bg-indigo-50"],
+.candidate-theme [class*="bg-indigo-100"],
+.candidate-theme [class*="bg-violet-50"],
+.candidate-theme [class*="bg-violet-100"] {
+  background-color: var(--fa-panel) !important;
+}
+.candidate-theme [class*="bg-purple-4"],
+.candidate-theme [class*="bg-purple-5"],
+.candidate-theme [class*="bg-purple-6"],
+.candidate-theme [class*="bg-purple-7"],
+.candidate-theme [class*="bg-purple-8"],
+.candidate-theme [class*="bg-purple-9"],
+.candidate-theme [class*="bg-indigo-5"],
+.candidate-theme [class*="bg-indigo-6"],
+.candidate-theme [class*="bg-indigo-7"],
+.candidate-theme [class*="bg-indigo-8"],
+.candidate-theme [class*="bg-indigo-9"],
+.candidate-theme [class*="bg-violet-5"],
+.candidate-theme [class*="bg-violet-6"],
+.candidate-theme [class*="bg-violet-7"],
+.candidate-theme [class*="bg-violet-8"],
+.candidate-theme [class*="bg-violet-9"] {
+  background-color: var(--fa-blue) !important;
+}
+.candidate-theme [class*="bg-gradient-to"] {
+  background-image: none !important;
+}
+.candidate-theme [class*="text-purple-"],
+.candidate-theme [class*="text-indigo-"],
+.candidate-theme [class*="text-violet-"] {
+  color: var(--fa-ink) !important;
+}
+.candidate-theme [class*="border-purple-"],
+.candidate-theme [class*="border-indigo-"],
+.candidate-theme [class*="border-violet-"] {
+  border-color: var(--fa-line) !important;
+}
+.candidate-theme [class*="ring-purple-"] {
+  --tw-ring-color: rgba(61, 78, 232, 0.35) !important;
+}
+
+/* Primary buttons and links read as the email's blue. */
+.candidate-theme button[class*="bg-purple-"],
+.candidate-theme a[class*="bg-purple-"] {
+  background-color: var(--fa-blue) !important;
+  color: #ffffff !important;
+}
+.candidate-theme button[class*="bg-purple-"]:hover,
+.candidate-theme a[class*="bg-purple-"]:hover {
+  background-color: #3241c9 !important;
+}
+
+/* The welcome banner becomes a white card with blue type instead of a purple band. */
+.candidate-theme .candidate-hero {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid var(--fa-line);
+  border-radius: 16px;
+}
+.candidate-theme .candidate-hero * {
+  color: var(--fa-ink) !important;
+}
+.candidate-theme .candidate-hero p,
+.candidate-theme .candidate-hero span {
+  color: var(--fa-body) !important;
+}
+.candidate-theme .candidate-hero .candidate-hero-chip {
+  background-color: var(--fa-panel) !important;
+  color: var(--fa-ink) !important;
+  border: 1px solid var(--fa-line);
+}
+
+/* Type scale: same as the emails. */
+.candidate-theme h1 {
+  color: var(--fa-ink);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.candidate-theme h2,
+.candidate-theme h3 {
+  color: var(--fa-ink);
+  font-weight: 600;
+}
+.candidate-theme p,
+.candidate-theme li {
+  color: var(--fa-body);
+}
+
+/* Section labels in the dashboard tabs. */
+.candidate-theme .candidate-tab {
+  border-radius: 12px;
+}
+.candidate-theme .candidate-tab[class*="bg-purple-"] {
+  background-color: var(--fa-blue) !important;
+}
