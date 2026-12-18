@@ -15,10 +15,12 @@ export interface CandidateSession {
   candidateId: string;
   token: string;
   expiresAt: string;
+  /** The verified profile, returned by the server with the session. */
+  candidate?: any;
 }
 
 export type CandidateCodeResult =
-  | { status: 'ok'; session: CandidateSession }
+  | { status: 'ok'; session: CandidateSession; candidate?: any }
   | { status: 'invalid'; message: string }
   | { status: 'unavailable'; message: string };
 
@@ -74,7 +76,8 @@ export async function verifyCandidateCode(code: string): Promise<CandidateCodeRe
     const session: CandidateSession = {
       candidateId: data.candidateId,
       token: data.token,
-      expiresAt: data.expiresAt
+      expiresAt: data.expiresAt,
+      candidate: data.candidate || undefined
     };
     persist(session);
 
@@ -87,7 +90,7 @@ export async function verifyCandidateCode(code: string): Promise<CandidateCodeRe
       }
     }
 
-    return { status: 'ok', session };
+    return { status: 'ok', session, candidate: data.candidate || undefined };
   } catch {
     return { status: 'unavailable', message: 'Could not reach the sign-in service.' };
   }
