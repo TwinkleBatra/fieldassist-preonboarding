@@ -152,3 +152,20 @@
 .candidate-theme .candidate-tab[class*="bg-purple-"] {
   background-color: var(--fa-blue) !important;
 }
+
+/* Primary actions inside the hero and cards keep white type on the blue. */
+.candidate-theme .candidate-hero button,
+.candidate-theme .candidate-hero a[class*="bg-purple-"],
+.candidate-theme .candidate-hero a[class*="bg-indigo-"] {
+  color: #ffffff !important;
+}
+.candidate-theme .candidate-hero button *,
+.candidate-theme .candidate-hero a[class*="bg-purple-"] * {
+  color: #ffffff !important;
+}
+
+/* The candidate tab strip scrolls in one line instead of wrapping into shapes. */
+.candidate-theme nav button,
+.candidate-theme .candidate-tabs button {
+  white-space: nowrap;
+}
