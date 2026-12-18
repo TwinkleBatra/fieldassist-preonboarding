@@ -52,3 +52,23 @@ export async function createCandidateToken(candidateId, email) {
   if (!auth) return null;
   return auth.createCustomToken(candidateId, { candidateId, email: email || '', role: 'candidate' });
 }
+
+/**
+ * Firestore with admin rights, for server work that must read every candidate
+ * (the due-email run). Returns null when the service account is missing.
+ */
+export async function getAdminDb() {
+  const credentials = serviceAccount();
+  if (!credentials) return null;
+  const admin = await import('firebase-admin');
+  if (!cachedApp) {
+    cachedApp = admin.apps && admin.apps.length
+      ? admin.app()
+      : admin.initializeApp({
+          credential: admin.credential.cert(credentials),
+          projectId: process.env.FIREBASE_PROJECT_ID || credentials.project_id
+        });
+  }
+  const { getFirestore } = await import('firebase-admin/firestore');
+  return getFirestore(cachedApp);
+}
