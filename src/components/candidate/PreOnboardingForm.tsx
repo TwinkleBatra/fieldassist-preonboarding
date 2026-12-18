@@ -813,6 +813,30 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
                 </select>
               </div>
 
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">What's one hobby or community activity you'd love to make time for?</label>
+                <textarea
+                  name="hobbyCommunity"
+                  value={formData.hobbyCommunity || ''}
+                  onChange={handleChange}
+                  rows={2}
+                  placeholder="A hobby, a club, a community you would like to be part of"
+                  className="w-full text-xs px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-600/30 focus:border-purple-600 font-medium"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">What's one thing you're passionate about and could talk about for hours?</label>
+                <textarea
+                  name="passionTopic"
+                  value={formData.passionTopic || ''}
+                  onChange={handleChange}
+                  rows={2}
+                  placeholder="Anything you love talking about"
+                  className="w-full text-xs px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-600/30 focus:border-purple-600 font-medium"
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">Marital Status *</label>
                 <select
