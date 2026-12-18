@@ -19,8 +19,8 @@ export interface GoogleSheetsConfig {
 const STORAGE_KEY_CONFIG = 'fieldassist_google_sheets_config_v1';
 
 export const DEFAULT_SHEETS_CONFIG: GoogleSheetsConfig = {
-  spreadsheetId: '17UxO1djDD-IvD3JmVzaVoOyyo8TEYcT9cnDii7sjUI0',
-  spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/17UxO1djDD-IvD3JmVzaVoOyyo8TEYcT9cnDii7sjUI0/edit',
+  spreadsheetId: '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q',
+  spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q/edit',
   webhookUrl: 'https://script.google.com/macros/s/AKfycbxSc3zPy8ZG8YITC9rvGtw-Xk_pLhLSJrL_ot8kcSWATiM5V8Qu8jxY-s5Uei_sq5E/exec',
   syncMode: 'webhook',
   autoSyncEnabled: true,
@@ -250,29 +250,14 @@ async function sendWebhookPayload(payload: {
         data: resData,
       };
     } catch (err: any) {
-      console.warn('[Google Sheets] Direct webhook fetch error, trying no-cors fallback:', err);
-      try {
-        await fetch(webhookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(fullPayload),
-        });
-        return {
-          success: true,
-          sheetUpdated: true,
-          sheetName: 'Candidate Master',
-          rowNumber: 'Updated (no-cors mode)',
-          data: { success: true, mode: 'no-cors' },
-        };
-      } catch (noCorsErr: any) {
-        return {
-          success: false,
-          sheetUpdated: false,
-          error: err?.message || 'Failed to connect to Google Apps Script webhook.',
-          errorMessage: err?.message || 'Failed to connect to Google Apps Script webhook.',
-        };
-      }
+      // A sync that did not land must say so. There is no silent fallback here: the old
+      // no-cors POST reported success without knowing whether anything was written.
+      return {
+        success: false,
+        sheetUpdated: false,
+        error: err?.message || 'Failed to reach the sheet sync.',
+        errorMessage: err?.message || 'Failed to reach the sheet sync.',
+      };
     }
   }
 
@@ -504,4 +489,3 @@ export async function syncDocumentAndCandidate(
   saveGoogleSheetsConfig({ lastSyncedAt: new Date().toISOString() });
   return { success: true, diagnostics: fullRes.diagnostics || docRes.diagnostics };
 }
-
