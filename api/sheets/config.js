@@ -1,3 +1,5 @@
+import { getSpreadsheetMeta, getValues, mapHeaders, serviceAccountEmail } from './_googleSheets.js';
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -12,7 +14,36 @@ export default async function handler(req, res) {
     return;
   }
 
-  const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID || '17UxO1djDD-IvD3JmVzaVoOyyo8TEYcT9cnDii7sjUI0';
+  // Protected: read the sheet's tabs and header row and report how the portal maps onto
+  // them, so the mapping can be checked before anything is written.
+  const secret = (process.env.CRON_SECRET || '').trim();
+  const authorised = secret && (String(req.headers.authorization || '') === `Bearer ${secret}` || String(req.headers['x-cron-secret'] || '') === secret);
+  if (String(req.query?.diag || '') === 'headers') {
+    if (!authorised) return res.status(401).json({ status: 'error', error: 'Not authorised' });
+    try {
+      const spreadsheetId = String(req.query?.id || process.env.GOOGLE_SPREADSHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q');
+      const meta = await getSpreadsheetMeta(spreadsheetId);
+      const tabs = (meta.sheets || []).map(sheet => sheet.properties?.title).filter(Boolean);
+      const report = [];
+      for (const tab of tabs) {
+        const rows = await getValues(spreadsheetId, `${tab}!A1:BZ1`);
+        const headers = (rows[0] || []).filter(h => String(h || '').trim() !== '');
+        const mapped = mapHeaders(headers);
+        report.push({
+          tab,
+          headerCount: headers.length,
+          headers,
+          unmatchedHeaders: mapped.unmatchedHeaders,
+          unusedPortalFields: mapped.unusedPortalFields,
+        });
+      }
+      return res.status(200).json({ status: 'ok', spreadsheetId, title: meta.properties?.title, serviceAccount: serviceAccountEmail(), tabs: report });
+    } catch (err) {
+      return res.status(500).json({ status: 'error', error: err?.message || 'Could not read the sheet', serviceAccount: serviceAccountEmail() });
+    }
+  }
+
+  const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID || '1WZSTT6UoP_dSxWBeWOSMyXOlZPd40YWPxn5926S-v2Q';
   const webhookUrl = process.env.GOOGLE_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxSc3zPy8ZG8YITC9rvGtw-Xk_pLhLSJrL_ot8kcSWATiM5V8Qu8jxY-s5Uei_sq5E/exec';
 
   return res.status(200).json({
