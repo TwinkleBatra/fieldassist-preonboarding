@@ -322,6 +322,7 @@ export const getLocations = (): JoiningLocation[] => {
     // Refresh if stored data contains outdated addresses, old 10:30 AM reporting time, or coffee references
     const hasOutdatedData = filtered.some(l => 
       l.officeAddress.includes('Unitech Cyber Park') || 
+      l.officeAddress.includes('Universal Trade Tower') || 
       l.officeAddress.includes('BKC Tech Park') || 
       l.officeAddress.includes('100 Feet Road') ||
       l.reportingTime === '10:30 AM' ||
