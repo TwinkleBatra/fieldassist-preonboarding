@@ -33,7 +33,7 @@ const DEFAULT_TEMPLATE: FirstDayStepOverride[] = [
   { offsetMinutes: 0, title: 'Arrive and report', description: 'Come to the office at your reporting time and tell reception you are joining today. Ask for HR if you are unsure where to go.', location: 'Reception' },
   { offsetMinutes: 30, title: 'HR welcome and induction', description: 'A short sit-down with HR: how the day will run, the policies you should know, and who to ask for what.', location: 'Conference room' },
   { offsetMinutes: 75, title: 'Laptop and accounts', description: 'Collect your laptop and get your email and other accounts set up with IT.', location: 'IT desk' },
-  { offsetMinutes: 120, title: 'Lunch with the team', description: 'Lunch with your team and the other new joiners. Nothing to prepare.', location: 'Cafeteria' },
+  { offsetMinutes: 120, title: 'Lunch with new joiners', description: 'Lunch with the other new joiners. Nothing to prepare.', location: 'Cafeteria' },
   { offsetMinutes: 180, title: 'Meet your team', description: 'Your manager introduces you to the team and walks you through what your first week looks like.', location: 'Team area' },
   { offsetMinutes: 300, title: 'End-of-day check-in', description: 'A short check-in with HR before you leave: what went well, what you still need, and what tomorrow looks like.', location: 'HR desk' },
 ];
