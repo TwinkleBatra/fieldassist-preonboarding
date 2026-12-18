@@ -1,23 +1,43 @@
 import nodemailer from 'nodemailer';
 
-export function createTransporter() {
-  const host = (process.env.SMTP_HOST || 'smtp.office365.com').trim();
-  const defaultPort = (host.includes('office365') || host.includes('outlook')) ? 587 : (host.includes('gmail') ? 465 : 587);
-  const port = Number(process.env.SMTP_PORT) || defaultPort;
+/**
+ * The SMTP transport.
+ *
+ * Two port styles have to work with nothing but environment values:
+ *   465  implicit TLS from the first byte  -> secure: true
+ *   587  plain connection upgraded with STARTTLS -> secure: false, requireTLS: true
+ * requireTLS matters on 587: without it nodemailer will happily send the password in
+ * clear text if the server never offers STARTTLS, and Microsoft 365 refuses the login
+ * instead of failing on the encryption, which makes the real problem hard to see.
+ */
+export function smtpSettings(overrides = {}) {
+  const host = (overrides.host || process.env.SMTP_HOST || 'smtp.office365.com').trim();
+  const isOffice = host.includes('office365') || host.includes('outlook');
+  const defaultPort = isOffice ? 587 : (host.includes('gmail') ? 465 : 587);
+  const port = Number(overrides.port || process.env.SMTP_PORT) || defaultPort;
   const secure = port === 465;
-  const user = (process.env.SMTP_USER || 'twinkle.verma@fieldassist.com').trim();
-  const rawPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
-  const pass = rawPass;
-
-  return nodemailer.createTransport({
+  return {
     host,
     port,
     secure,
-    auth: { user, pass },
-    tls: {
-      ciphers: 'SSLv3',
-      rejectUnauthorized: false
-    },
+    requireTLS: !secure,
+    user: (overrides.user || process.env.SMTP_USER || 'twinkle.verma@fieldassist.com').trim(),
+    pass: (overrides.pass !== undefined ? String(overrides.pass) : (process.env.SMTP_PASS || '')).replace(/\s+/g, ''),
+  };
+}
+
+export function createTransporter(overrides = {}) {
+  const settings = smtpSettings(overrides);
+  return nodemailer.createTransport({
+    host: settings.host,
+    port: settings.port,
+    secure: settings.secure,
+    requireTLS: settings.requireTLS,
+    auth: { user: settings.user, pass: settings.pass },
+    tls: { rejectUnauthorized: false },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
   });
 }
 
