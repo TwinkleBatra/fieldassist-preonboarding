@@ -55,13 +55,12 @@ export default async function handler(req, res) {
         joiningDate: joining,
         reportingTime: '11:00 AM',
         workMode: remote ? 'Remote' : 'On-site',
-        locationId: remote ? undefined : 'loc-gurgaon',
         officeCity: remote ? 'Bengaluru' : 'Gurgaon',
         officeCountry: 'India',
         region: 'India',
-        remoteCity: remote ? 'Bengaluru' : undefined,
-        remoteCountry: remote ? 'India' : undefined,
-        remoteTimeZone: remote ? 'IST (UTC+5:30)' : undefined,
+        ...(remote
+          ? { remoteCity: 'Bengaluru', remoteCountry: 'India', remoteTimeZone: 'IST (UTC+5:30)' }
+          : { locationId: 'loc-gurgaon' }),
         status: 'Form Pending',
         formStatus: 'Not Started',
         createdAt: now.toISOString(),
