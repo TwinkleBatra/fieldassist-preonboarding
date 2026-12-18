@@ -60,7 +60,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
   });
 
   return (
-    <div className="bg-gradient-to-r from-purple-900 via-purple-800 to-indigo-900 rounded-2xl px-5 py-4 sm:px-7 sm:py-5 lg:px-8 lg:py-5 text-white shadow-xl shadow-purple-950/10 relative overflow-hidden border border-purple-700/50">
+    <div className="candidate-hero bg-gradient-to-r from-purple-900 via-purple-800 to-indigo-900 rounded-2xl px-5 py-4 sm:px-7 sm:py-5 lg:px-8 lg:py-5 text-white shadow-xl shadow-purple-950/10 relative overflow-hidden border border-purple-700/50">
       
       {/* Decorative Background Accents */}
       <div className="absolute -top-12 -right-12 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
