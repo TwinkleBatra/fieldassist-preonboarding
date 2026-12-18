@@ -29,12 +29,12 @@ export const MASTER_LOCATIONS: MasterLocation[] = [
     type: 'office',
     ianaTimeZone: 'Asia/Kolkata',
     tzAbbreviation: 'IST',
-    officeAddress: 'FieldAssist\n149, 21st Floor, Universal Trade Tower,\nSector-49, Sohna-Gurugram Road,\nGurugram, Haryana – 122018',
-    googleMapsUrl: 'https://maps.google.com/?q=Universal+Trade+Tower+Sector+49+Gurugram',
+    officeAddress: 'FieldAssist\n21st Floor, M3M Broadway,\nGolf Course Extension Road, Sector 71,\nGurugram, Haryana 122004',
+    googleMapsUrl: 'https://maps.google.com/?q=M3M+Broadway+Golf+Course+Extension+Road+Sector+71+Gurugram',
     reportingTime: '11:00 AM',
     dressCode: 'Smart Casuals',
     lunchInfo: 'In-house cafeteria on the 1st floor. Day 1 welcome lunch with fellow new joiners.',
-    firstDayInstructions: 'Security check-in at 1st Floor Universal Trade Tower reception. Welcome to FieldAssist!'
+    firstDayInstructions: 'Security check-in at the M3M Broadway reception on the ground floor. Welcome to FieldAssist!'
   },
   {
     id: 'loc-mumbai',
