@@ -17,6 +17,7 @@ import { LocationModal } from './components/hr/LocationModal';
 import { LocationManagerModal } from './components/hr/LocationManagerModal';
 import { HRAuthModal } from './components/hr/HRAuthModal';
 import { PostOnboardingTransitionView } from './components/candidate/PostOnboardingTransitionView';
+import { SaveStatusBanner } from './components/candidate/SaveStatusBanner';
 import { getCandidateAccessInfo } from './utils/dateUtils';
 import { getHRBPForDepartment } from './utils/hrbp';
 import { lookupCandidateInFirestore } from './lib/firebase';
@@ -517,6 +518,9 @@ export default function App() {
       />
       )}
 
+      {/* A candidate's save that never left the browser has to be visible, not silent. */}
+      {activeView === 'candidate' && isCandidateLoggedIn && <SaveStatusBanner />}
+
       {/* Main Container */}
       {/* The admin sign-in page owns the whole screen; the candidate shell is not rendered behind it. */}
       {!(activeView === 'hr' && !isHRAuthenticated) && (
@@ -801,4 +805,4 @@ export default function App() {
 
     </div>
   );
-                      }
+}
