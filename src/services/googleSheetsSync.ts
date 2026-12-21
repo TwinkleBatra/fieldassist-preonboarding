@@ -105,19 +105,31 @@ export function saveGoogleSheetsConfig(config: Partial<GoogleSheetsConfig>): Goo
 }
 
 /**
- * The portal session token (candidate first, then HR). The sheet endpoint now requires it:
+ * The portal session token to send with a sheet write. The sheet endpoint now requires one:
  * without a signed-in session it is an open write door into the HR spreadsheet.
+ *
+ * Both sessions can live in one browser (HR testing a candidate login leaves the candidate
+ * session behind), so the token is chosen by what is being written: a candidate's own record
+ * uses the candidate session, anything else uses the HR session.
  */
-function portalSessionToken(): string {
-  const read = (key: string): string => {
+function portalSessionToken(candidateId?: string): string {
+  const read = (key: string): { token: string; candidateId: string } => {
     try {
       const parsed = JSON.parse(localStorage.getItem(key) || 'null');
-      return parsed && typeof parsed.token === 'string' ? parsed.token : '';
+      return {
+        token: parsed && typeof parsed.token === 'string' ? parsed.token : '',
+        candidateId: parsed && typeof parsed.candidateId === 'string' ? parsed.candidateId : '',
+      };
     } catch {
-      return '';
+      return { token: '', candidateId: '' };
     }
   };
-  return read('fa_candidate_session_v1') || read('fa_hr_session_v1');
+
+  const candidate = read('fa_candidate_session_v1');
+  const hr = read('fa_hr_session_v1');
+  if (!hr.token) return candidate.token;
+  if (!candidate.token) return hr.token;
+  return candidateId && candidate.candidateId === candidateId ? candidate.token : hr.token;
 }
 
 /**
@@ -178,7 +190,7 @@ async function sendWebhookPayload(payload: {
   // 1. Try server-side proxy first (bypasses browser CORS & handles sheet verification)
   let authRejected = false;
   try {
-    const sessionToken = portalSessionToken();
+    const sessionToken = portalSessionToken(candidateObj?.id || payload.candidateInternalRecordId);
     const proxyRes = await fetch('/api/sheets/webhook-sync', {
       method: 'POST',
       headers: {
