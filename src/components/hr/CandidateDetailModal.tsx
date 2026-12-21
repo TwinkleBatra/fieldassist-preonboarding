@@ -7,6 +7,7 @@ import {
 import { Candidate, OnboardingStatus, RequiredDocument, JoiningLocation, FirstDayScheduleItem } from '../../types';
 import { DEFAULT_FIELDASSIST_SCHEDULE, DEFAULT_REMOTE_SCHEDULE } from '../../services/mockData';
 import { EmailAutomationSection } from './EmailAutomationSection';
+import { WhatsAppAutomationSection } from './WhatsAppAutomationSection';
 import { getCandidateById, saveCandidate } from '../../services/candidateStorage';
 import { LIST_OF_OFFICIAL_HRBPS, getHRBPForDepartment } from '../../utils/hrbp';
 import { formatJoiningDate, getEffectiveCandidateStatus, getTodayDateString } from '../../utils/dateUtils';
@@ -343,6 +344,9 @@ export const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
           {/* Email Automation Section */}
           <EmailAutomationSection candidate={displayCandidate} onCandidateUpdated={handleRefreshCandidate} />
+
+          {/* WhatsApp Automation Section */}
+          <WhatsAppAutomationSection candidate={displayCandidate} onCandidateUpdated={handleRefreshCandidate} />
 
           {/* First Day Schedule Customizer Section */}
           <div className="bg-purple-50/50 rounded-2xl p-5 border border-purple-200/80 space-y-4">
