@@ -12,7 +12,7 @@ import { syncDocumentAndCandidate, syncCandidateToGoogleSheets, getGoogleSheetsC
 import { buildSpouseKidsString } from '../../services/sheetsDataFormatters';
 import { toTitleCase } from '../../utils/textUtils';
 import { getCandidateAccessInfo, formatJoiningDate } from '../../utils/dateUtils';
-import { getPersistenceState, subscribePersistence } from '../../services/persistenceStatus';
+import { isPersistenceFailing, subscribePersistence } from '../../services/persistenceStatus';
 
 interface PreOnboardingFormProps {
   candidate: Candidate;
@@ -174,14 +174,17 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
 
   // Whether the last save actually reached FieldAssist. The form must never claim a save
   // that only landed in this browser.
-  const [saveFailing, setSaveFailing] = useState<boolean>(() => getPersistenceState().failing);
-  useEffect(() => subscribePersistence(state => setSaveFailing(state.failing)), []);
+  const [saveFailing, setSaveFailing] = useState<boolean>(() => isPersistenceFailing(candidate.id));
+  useEffect(
+    () => subscribePersistence(() => setSaveFailing(isPersistenceFailing(candidate.id))),
+    [candidate.id]
+  );
 
   /** Says what really happened, once the save has had time to settle. */
   const announceSaveOutcome = (successMessage: string, failureMessage: string) => {
     setSaveToast(successMessage);
     setTimeout(() => {
-      if (getPersistenceState().failing) setSaveToast(failureMessage);
+      if (isPersistenceFailing(candidate.id)) setSaveToast(failureMessage);
       setTimeout(() => setSaveToast(null), 6000);
     }, 1200);
   };
@@ -507,7 +510,7 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
 
     setSaveToast('Pre-Onboarding Form officially submitted to FieldAssist HR!');
     setTimeout(() => {
-      if (getPersistenceState().failing) {
+      if (isPersistenceFailing(candidate.id)) {
         setSaveToast('Your form did NOT reach FieldAssist. It is only in this browser - keep this tab open and tell HR.');
       }
       setTimeout(() => setSaveToast(null), 6000);
