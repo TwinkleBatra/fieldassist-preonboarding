@@ -179,7 +179,7 @@ export const AddCandidateModal: React.FC<AddCandidateModalProps> = ({
       onAddCandidate({
         name: toTitleCase(formData.name.trim()),
         email: formData.email,
-        phone: formData.phone || '+91 98765 00000',
+        phone: formData.phone.trim(),
         role: formData.role,
         department: formData.department,
         joiningDate: formData.joiningDate,
@@ -208,7 +208,7 @@ export const AddCandidateModal: React.FC<AddCandidateModalProps> = ({
       onAddCandidate({
         name: toTitleCase(formData.name.trim()),
         email: formData.email,
-        phone: formData.phone || '+91 98765 00000',
+        phone: formData.phone.trim(),
         role: formData.role,
         department: formData.department,
         joiningDate: formData.joiningDate,
@@ -327,14 +327,16 @@ export const AddCandidateModal: React.FC<AddCandidateModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile / WhatsApp Number</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile / WhatsApp Number *</label>
               <input
                 type="tel"
                 value={formData.phone}
                 onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                placeholder={workMode === 'Remote' ? '+44 7700 900000' : '+91 98765 00000'}
+                placeholder={workMode === 'Remote' ? '+44 7700 900000' : '+91 98765 43210'}
                 className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-600/30 focus:border-purple-600"
+                required
               />
+              <p className="text-[10px] text-slate-500 mt-1">With the country code. The WhatsApp reminders go to this number.</p>
             </div>
 
             <div>
