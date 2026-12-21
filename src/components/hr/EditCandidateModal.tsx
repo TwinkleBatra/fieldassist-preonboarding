@@ -198,7 +198,7 @@ export const EditCandidateModal: React.FC<EditCandidateModalProps> = ({
     const updates: CandidateCoreDetailsUpdate = {
       name: toTitleCase(name.trim()),
       email: email.trim(),
-      phone: phone.trim() || '+91 98765 00000',
+      phone: phone.trim(),
       role: role.trim(),
       department,
       joiningDate,
