@@ -188,6 +188,34 @@ export interface CandidateEmailAutomation {
   lastEvaluatedAt?: string;
 }
 
+/** The WhatsApp side of the reminder run. Same stages, its own log. */
+export type WhatsAppStageKey = 'welcome_7d' | 'culture_5d' | 'comm_3d' | 'day1_1d' | 'form_reminder';
+
+export interface WhatsAppStageLog {
+  id: string;
+  stageKey: WhatsAppStageKey;
+  templateName?: string;
+  targetDate: string; // YYYY-MM-DD
+  recipientPhone?: string;
+  recipientName?: string;
+  status: EmailDeliveryStatus;
+  claimedAt?: string;
+  sentAt?: string;
+  messageId?: string;
+  errorCode?: string;
+  errorMessage?: string;
+  triggeredBy?: 'automated_cron' | 'hr_manual';
+  provider?: string;
+  lastSentDate?: string;
+  sentDates?: string[];
+  logs?: string[];
+}
+
+export interface CandidateWhatsAppAutomation {
+  stages: Partial<Record<WhatsAppStageKey, WhatsAppStageLog>>;
+  lastEvaluatedAt?: string;
+}
+
 export interface Candidate {
   /** When the candidate was created, ISO. Used to skip countdown emails that were already past. */
   createdAt?: string;
@@ -232,6 +260,7 @@ export interface Candidate {
   schedule: FirstDayScheduleItem[];
   
   emailAutomation?: CandidateEmailAutomation;
+  whatsappAutomation?: CandidateWhatsAppAutomation;
 
   notes?: string;
   avatarUrl?: string;
