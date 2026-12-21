@@ -50,7 +50,10 @@ try {
 // Hydrate config from server if webhookUrl is empty in client memory
 export async function hydrateConfigFromServer(): Promise<GoogleSheetsConfig> {
   try {
-    const res = await fetch('/api/sheets/config');
+    const sessionToken = portalSessionToken();
+    const res = await fetch('/api/sheets/config', {
+      headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {},
+    });
     if (res.ok) {
       const data = await res.json();
       if (data.config) {
@@ -92,7 +95,10 @@ export function saveGoogleSheetsConfig(config: Partial<GoogleSheetsConfig>): Goo
 
   fetch('/api/sheets/config', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(portalSessionToken() ? { Authorization: `Bearer ${portalSessionToken()}` } : {}),
+    },
     body: JSON.stringify({
       spreadsheetId: cachedConfig.spreadsheetId,
       webhookUrl: cachedConfig.webhookUrl,
