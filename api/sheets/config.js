@@ -1,4 +1,12 @@
 import { getSpreadsheetMeta, getValues, mapHeaders, serviceAccountEmail, findExistingRow } from './_googleSheets.js';
+import { verifySessionToken } from '../auth/_hrAuth.js';
+
+/** The portal's own session token, sent as `Authorization: Bearer <token>`. */
+function bearerToken(req) {
+  const header = String((req.headers && req.headers.authorization) || '');
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : '';
+}
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -18,6 +26,12 @@ export default async function handler(req, res) {
   // them, so the mapping can be checked before anything is written.
   const secret = (process.env.CRON_SECRET || '').trim();
   const authorised = secret && (String(req.headers.authorization || '') === `Bearer ${secret}` || String(req.headers['x-cron-secret'] || '') === secret);
+
+  // Everything below names the HR spreadsheet, so it needs a signed-in portal session.
+  // The cron secret above still works for the server-side diagnostics.
+  if (!authorised && !verifySessionToken(bearerToken(req))) {
+    return res.status(401).json({ status: 'error', error: 'Sign in to the portal.' });
+  }
   if (String(req.query?.diag || '') === 'row') {
     if (!authorised) return res.status(401).json({ status: 'error', error: 'Not authorised' });
     try {
