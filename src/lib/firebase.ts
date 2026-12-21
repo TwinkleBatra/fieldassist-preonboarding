@@ -104,10 +104,11 @@ export async function saveCandidateToFirestore(candidate: Candidate): Promise<vo
       updatedAt: new Date().toISOString()
     });
     await setDoc(candidateRef, sanitizedCandidate, { merge: true });
-    reportPersistenceOk();
+    reportPersistenceOk(candidate.id);
   } catch (err: any) {
     // Never let a cloud write fail quietly: the dashboard shows this until a write lands.
-    reportPersistenceFailure(err?.message || 'Firestore rejected the write');
+    // The record id keeps one refused background write from alarming a different candidate.
+    reportPersistenceFailure(err?.message || 'Firestore rejected the write', candidate.id);
     console.error('Error saving candidate to Firestore:', err);
     throw err;
   }
