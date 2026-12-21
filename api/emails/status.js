@@ -1,4 +1,5 @@
 import { runDueEmails, istToday } from './_dueEmails.js';
+import { graphStatus } from './_emailHelper.js';
 import { runDueWhatsApp } from './_whatsappRun.js';
 import { whatsappStatus } from './_whatsapp.js';
 import { createHrToken, getAdminDb } from '../auth/_firebaseAdmin.js';
@@ -146,6 +147,28 @@ export default async function handler(req, res) {
     }
   }
 
+  // Microsoft Graph is the sender whenever its three values are set, so the panel says so
+  // rather than reporting an SMTP account that is no longer used.
+  const graph = graphStatus();
+  if (graph.configured) {
+    const fromEmail = process.env.EMAIL_FROM || `"Twinkle Verma - FieldAssist HR" <${graph.sender}>`;
+    return res.status(200).json({
+      status: 'ok',
+      serverTime: new Date().toISOString(),
+      providerConfig: {
+        provider: 'graph',
+        hasApiKey: true,
+        apiKeyName: 'Microsoft Graph (app-only send)',
+        fromEmail,
+        authEmail: graph.sender,
+        isSandboxWarning: false,
+      },
+      graphConfig: graph,
+      whatsappConfig: whatsappStatus(),
+      note: `Sending through Microsoft Graph as ${graph.sender}. No mailbox password is stored; the app signs in with its own client credentials.`,
+    });
+  }
+
   const preferred = (process.env.EMAIL_PROVIDER || '').toLowerCase().trim();
   const smtpUser = (process.env.SMTP_USER || '').trim();
   const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
@@ -193,6 +216,8 @@ export default async function handler(req, res) {
     },
     // Whether WhatsApp can send, and the template names in use. Never the token.
     whatsappConfig: whatsappStatus(),
+    // Which of the three Graph values are present, and never the secret itself.
+    graphConfig: graphStatus(),
     note,
   });
 }
