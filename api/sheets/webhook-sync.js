@@ -1,4 +1,12 @@
 import { getSpreadsheetMeta, upsertCandidateRow, serviceAccountEmail, getAccessToken } from './_googleSheets.js';
+import { verifySessionToken } from '../auth/_hrAuth.js';
+
+/** The portal's own session token, sent as `Authorization: Bearer <token>`. */
+function bearerToken(req) {
+  const header = String((req.headers && req.headers.authorization) || '');
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : '';
+}
 
 export default async function handler(req, res) {
   // CORS Headers
@@ -21,6 +29,22 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+
+    // This endpoint writes candidate rows into the HR spreadsheet, so it must only accept
+    // the portal's own signed-in sessions. It used to take any POST from anywhere, which
+    // let anyone who knew the URL write into the sheet.
+    const session = verifySessionToken(bearerToken(req));
+    if (!session) {
+      return res.status(401).json({ success: false, error: 'Sign in to the portal before syncing to the sheet.' });
+    }
+    if (session.kind === 'candidate') {
+      // A candidate session may only write the one record it belongs to, and never a batch.
+      const batch = Array.isArray(body.candidates) && body.candidates.length > 0;
+      const recordId = body && body.candidate && (body.candidate.id || body.candidateInternalRecordId);
+      if (batch || !recordId || recordId !== session.candidateId) {
+        return res.status(403).json({ success: false, error: 'A candidate can only sync their own record.' });
+      }
+    }
 
     // Preferred path: write straight into the shared sheet with the service account.
     // No Apps Script, no CORS, and a failure is returned as a failure.
