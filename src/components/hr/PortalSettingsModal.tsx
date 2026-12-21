@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Settings, MapPin, Clock, Mail, Plus, Trash2, RotateCcw, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Settings, MapPin, Clock, Mail, Plus, Trash2, RotateCcw, Save, CheckCircle2, AlertCircle, MessageCircle } from 'lucide-react';
 import { JoiningLocation } from '../../types';
 import {
   EmailCopyOverride,
@@ -9,6 +9,12 @@ import {
   hydratePortalSettings,
   savePortalSettings,
 } from '../../services/portalSettings';
+import {
+  WhatsAppProviderStatus,
+  fetchWhatsAppProviderStatus,
+  hydrateWhatsAppSettings,
+  saveWhatsAppSettings,
+} from '../../services/whatsappSettings';
 
 interface PortalSettingsModalProps {
   isOpen: boolean;
@@ -18,7 +24,7 @@ interface PortalSettingsModalProps {
   onSaved?: () => void;
 }
 
-type Tab = 'locations' | 'firstDay' | 'emails';
+type Tab = 'locations' | 'firstDay' | 'emails' | 'whatsapp';
 
 const EMAIL_STAGES: { key: string; label: string }[] = [
   { key: 'account_ready', label: 'Portal invite' },
@@ -56,6 +62,40 @@ export const PortalSettingsModal: React.FC<PortalSettingsModalProps> = ({ isOpen
   const [subjects, setSubjects] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [waEnabled, setWaEnabled] = useState(false);
+  const [waProvider, setWaProvider] = useState<WhatsAppProviderStatus | null>(null);
+  const [waSaving, setWaSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
+    hydrateWhatsAppSettings().then(fresh => {
+      if (alive) setWaEnabled(fresh.enabled);
+    });
+    fetchWhatsAppProviderStatus().then(status => {
+      if (alive) setWaProvider(status);
+    });
+    return () => { alive = false; };
+  }, [isOpen]);
+
+  const saveWhatsAppSwitch = async (nextEnabled: boolean) => {
+    setWaSaving(true);
+    setStatus(null);
+    const res = await saveWhatsAppSettings({ enabled: nextEnabled }, hrEmail);
+    setWaSaving(false);
+    if (res.ok) {
+      setWaEnabled(nextEnabled);
+      setStatus({
+        type: 'ok',
+        text: nextEnabled
+          ? 'WhatsApp reminders are on. They will send from the next daily run, but only once a provider is configured.'
+          : 'WhatsApp reminders are off. Nothing will be sent on WhatsApp.',
+      });
+      onSaved?.();
+    } else {
+      setStatus({ type: 'error', text: res.errorMessage || 'Could not save the WhatsApp switch' });
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -195,6 +235,7 @@ export const PortalSettingsModal: React.FC<PortalSettingsModalProps> = ({ isOpen
             { id: 'locations' as Tab, label: 'Office addresses', icon: MapPin },
             { id: 'firstDay' as Tab, label: 'First-day timeline', icon: Clock },
             { id: 'emails' as Tab, label: 'Email subjects', icon: Mail },
+            { id: 'whatsapp' as Tab, label: 'WhatsApp', icon: MessageCircle },
           ]).map(item => (
             <button
               key={item.id}
@@ -338,6 +379,68 @@ export const PortalSettingsModal: React.FC<PortalSettingsModalProps> = ({ isOpen
                 <button onClick={saveSubjects} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition cursor-pointer disabled:opacity-60">
                   <Save className="w-4 h-4" /> Save subjects
                 </button>
+              </div>
+            </div>
+          )}
+
+          {tab === 'whatsapp' && (
+            <div className="space-y-4">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                The same reminders as the emails, sent on WhatsApp as well: 10, 7 and 5 days before joining, a nudge while the
+                form is open, and the details message on the last working day. Messages only go out through approved WhatsApp
+                templates, from a business number on the WhatsApp Business Platform.
+              </p>
+
+              <div className="rounded-xl border border-slate-200 p-4 flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold text-slate-800">Send WhatsApp reminders</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Off by default. Turning this on does nothing until the provider settings are in Vercel.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => saveWhatsAppSwitch(!waEnabled)}
+                  disabled={waSaving}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${waEnabled ? 'bg-emerald-600' : 'bg-slate-300'} disabled:opacity-60`}
+                  aria-pressed={waEnabled}
+                  aria-label="Send WhatsApp reminders"
+                >
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${waEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 p-4 space-y-2">
+                <p className="text-xs font-bold text-slate-800">Provider</p>
+                {!waProvider && <p className="text-[11px] text-slate-500">Could not read the provider status from the server.</p>}
+                {waProvider && (
+                  <>
+                    <p className="text-[11px] text-slate-600">
+                      {waProvider.configured ? (
+                        <span className="font-semibold text-emerald-700">Connected ({waProvider.provider})</span>
+                      ) : (
+                        <span className="font-semibold text-amber-700">Not connected</span>
+                      )}
+                      {!waProvider.configured && waProvider.missing.length > 0 && (
+                        <>. Missing in Vercel: <span className="font-mono">{waProvider.missing.join(', ')}</span></>
+                      )}
+                    </p>
+                    <div className="pt-1">
+                      <p className="text-[11px] font-semibold text-slate-700">Templates in use</p>
+                      <ul className="mt-1 space-y-0.5">
+                        {Object.entries(waProvider.templates).map(([stageKey, templateName]) => (
+                          <li key={stageKey} className="text-[11px] text-slate-500">
+                            <span className="font-mono text-slate-700">{templateName}</span> · {stageKey}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="text-[11px] text-slate-400 mt-2">
+                        Language: <span className="font-mono">{waProvider.language}</span>. A template that is not approved yet is rejected
+                        at send time, and the reason appears on the candidate.
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}
