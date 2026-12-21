@@ -12,6 +12,7 @@ import { syncDocumentAndCandidate, syncCandidateToGoogleSheets, getGoogleSheetsC
 import { buildSpouseKidsString } from '../../services/sheetsDataFormatters';
 import { toTitleCase } from '../../utils/textUtils';
 import { getCandidateAccessInfo, formatJoiningDate } from '../../utils/dateUtils';
+import { getPersistenceState, subscribePersistence } from '../../services/persistenceStatus';
 
 interface PreOnboardingFormProps {
   candidate: Candidate;
@@ -170,6 +171,20 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
   const [uploadingState, setUploadingState] = useState<Record<string, boolean>>({});
   const [uploadErrors, setUploadErrors] = useState<Record<string, string | null>>({});
   const [saveToast, setSaveToast] = useState<string | null>(null);
+
+  // Whether the last save actually reached FieldAssist. The form must never claim a save
+  // that only landed in this browser.
+  const [saveFailing, setSaveFailing] = useState<boolean>(() => getPersistenceState().failing);
+  useEffect(() => subscribePersistence(state => setSaveFailing(state.failing)), []);
+
+  /** Says what really happened, once the save has had time to settle. */
+  const announceSaveOutcome = (successMessage: string, failureMessage: string) => {
+    setSaveToast(successMessage);
+    setTimeout(() => {
+      if (getPersistenceState().failing) setSaveToast(failureMessage);
+      setTimeout(() => setSaveToast(null), 6000);
+    }, 1200);
+  };
   const [docActionModal, setDocActionModal] = useState<DocConfirmAction | null>(null);
 
   const aadhaarInputRef = useRef<HTMLInputElement>(null);
@@ -414,8 +429,10 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
       completionPercentage: calculateCompletion(formData)
     };
     onSaveForm(updated, false);
-    setSaveToast('Form progress saved. You can return and complete remaining sections anytime.');
-    setTimeout(() => setSaveToast(null), 4000);
+    announceSaveOutcome(
+      'Form progress saved. You can return and complete remaining sections anytime.',
+      'Your progress did NOT reach FieldAssist. It is only in this browser - keep this tab open and tell HR.'
+    );
   };
 
   const handleSubmitFinal = async (e: React.FormEvent) => {
@@ -489,7 +506,12 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
     }
 
     setSaveToast('Pre-Onboarding Form officially submitted to FieldAssist HR!');
-    setTimeout(() => setSaveToast(null), 5000);
+    setTimeout(() => {
+      if (getPersistenceState().failing) {
+        setSaveToast('Your form did NOT reach FieldAssist. It is only in this browser - keep this tab open and tell HR.');
+      }
+      setTimeout(() => setSaveToast(null), 6000);
+    }, 1500);
   };
 
   const sections = [
@@ -545,6 +567,10 @@ export const PreOnboardingForm: React.FC<PreOnboardingFormProps> = ({
             {formData.isSubmitted ? (
               <span className="text-[11px] font-bold text-emerald-300 flex items-center gap-1 mt-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Form Officially Submitted
+              </span>
+            ) : saveFailing ? (
+              <span className="text-[10px] font-bold text-rose-300 mt-1 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3 text-rose-300" /> Not saved to FieldAssist yet - keep this tab open
               </span>
             ) : (
               <span className="text-[10px] text-purple-200 mt-1 block">
