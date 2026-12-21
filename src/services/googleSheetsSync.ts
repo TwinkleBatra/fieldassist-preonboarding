@@ -105,6 +105,22 @@ export function saveGoogleSheetsConfig(config: Partial<GoogleSheetsConfig>): Goo
 }
 
 /**
+ * The portal session token (candidate first, then HR). The sheet endpoint now requires it:
+ * without a signed-in session it is an open write door into the HR spreadsheet.
+ */
+function portalSessionToken(): string {
+  const read = (key: string): string => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+      return parsed && typeof parsed.token === 'string' ? parsed.token : '';
+    } catch {
+      return '';
+    }
+  };
+  return read('fa_candidate_session_v1') || read('fa_hr_session_v1');
+}
+
+/**
  * Universal webhook dispatcher: tries server proxy first, then falls back to direct client fetch
  */
 async function sendWebhookPayload(payload: {
@@ -160,10 +176,15 @@ async function sendWebhookPayload(payload: {
   console.log(`[4_WEBHOOK_REQUEST] Candidate ID: ${effectiveCandidateId || effectiveInternalId || 'N/A'}, Email: ${effectiveEmail || 'N/A'}, Action: ${fullPayload.action}, DocType: ${effectiveDocType || 'N/A'}, Target URL: ${webhookUrl || '/api/sheets/webhook-sync'}, Payload:`, fullPayload);
 
   // 1. Try server-side proxy first (bypasses browser CORS & handles sheet verification)
+  let authRejected = false;
   try {
+    const sessionToken = portalSessionToken();
     const proxyRes = await fetch('/api/sheets/webhook-sync', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
+      },
       body: JSON.stringify({
         ...fullPayload,
         webhookUrl: webhookUrl || undefined,
@@ -190,6 +211,12 @@ async function sendWebhookPayload(payload: {
         diagnostics: data.diagnostics,
       };
     } else {
+      // 401/403 means the portal session is missing or is not allowed to write this row.
+      // Retrying through the direct Apps Script URL cannot fix that, and that URL is the
+      // other write door, so report it instead of falling through.
+      if (proxyRes.status === 401 || proxyRes.status === 403) {
+        authRejected = true;
+      }
       console.warn('[Google Sheets] Server proxy returned non-success or non-JSON response, attempting direct client fetch fallback.', {
         status: proxyRes.status,
         contentType,
@@ -198,6 +225,11 @@ async function sendWebhookPayload(payload: {
     }
   } catch (proxyErr: any) {
     console.warn('[Google Sheets] Server proxy call exception, trying direct client fetch fallback:', proxyErr);
+  }
+
+  if (authRejected) {
+    const message = 'The sheet sync refused this device: sign in to the portal again, then retry.';
+    return { success: false, sheetUpdated: false, error: message, errorMessage: message };
   }
 
   // 2. Direct client fetch fallback (if webhookUrl is available in client)
