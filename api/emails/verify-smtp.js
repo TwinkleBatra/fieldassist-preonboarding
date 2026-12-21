@@ -1,4 +1,4 @@
-import { createTransporter, smtpSettings } from './_emailHelper.js';
+import { createTransporter, smtpSettings, graphSettings, getGraphToken } from './_emailHelper.js';
 
 /**
  * GET /api/emails/verify-smtp
@@ -20,6 +20,21 @@ export default async function handler(req, res) {
   const overrides = {};
   if (req.query?.host) overrides.host = String(req.query.host);
   if (req.query?.port) overrides.port = Number(req.query.port);
+
+  // When Graph is configured it is the sender, so check that instead of SMTP: one token
+  // request proves the tenant, the client ID and the secret all work, without sending mail.
+  const graph = graphSettings();
+  if (graph.configured) {
+    const token = await getGraphToken(graph);
+    return res.status(200).json({
+      success: Boolean(token.ok),
+      provider: 'graph',
+      transport: { sender: graph.sender, tenantIdSet: true, clientIdSet: true, clientSecretSet: true },
+      message: token.ok
+        ? `Microsoft Graph accepted the app credentials and issued a token. Mail will send as ${graph.sender}.`
+        : token.reason,
+    });
+  }
 
   const settings = smtpSettings(overrides);
   const transport = {
