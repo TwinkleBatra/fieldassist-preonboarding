@@ -1,4 +1,6 @@
 import { runDueEmails, istToday } from './_dueEmails.js';
+import { runDueWhatsApp } from './_whatsappRun.js';
+import { whatsappStatus } from './_whatsapp.js';
 import { createHrToken, getAdminDb } from '../auth/_firebaseAdmin.js';
 
 /**
@@ -133,7 +135,12 @@ export default async function handler(req, res) {
     const dryRun = String(req.query?.dry || '') === '1';
     try {
       const summary = await runDueEmails({ dryRun });
-      return res.status(200).json({ status: 'ok', mode: 'countdown-cron', ...summary });
+      // WhatsApp runs after email, on its own log. A failure here must not take the
+      // email result down with it, so it is reported beside it rather than thrown.
+      const whatsapp = await runDueWhatsApp({ dryRun }).catch(err => ({
+        error: err?.message || 'WhatsApp run failed',
+      }));
+      return res.status(200).json({ status: 'ok', mode: 'countdown-cron', ...summary, whatsapp });
     } catch (err) {
       return res.status(500).json({ status: 'error', mode: 'countdown-cron', error: err?.message || 'Countdown run failed' });
     }
@@ -184,6 +191,8 @@ export default async function handler(req, res) {
       fromEmail,
       isSandboxWarning,
     },
+    // Whether WhatsApp can send, and the template names in use. Never the token.
+    whatsappConfig: whatsappStatus(),
     note,
   });
 }
