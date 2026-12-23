@@ -53,3 +53,6 @@ shows the provider, or the plain failure reason.
 SMTP is used only when the three Graph values are absent. `SMTP_HOST`, `SMTP_PORT`,
 `SMTP_USER` and `SMTP_PASS` keep working exactly as before. The tenant currently refuses
 authenticated SMTP for this mailbox, which is why Graph exists.
+
+
+Last deployed: 23 December 2026, Production rebuild to pick up the current `GRAPH_CLIENT_SECRET`.
